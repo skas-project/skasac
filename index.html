@@ -1,0 +1,4103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>RetailPulse Pro — Smart Retail Business Management System</title>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Bootstrap 5.3 CSS & Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+
+  <!-- Chart.js 4 -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <!-- ZXing Barcode Scanner Library -->
+  <script src="https://unpkg.com/@zxing/library@0.21.2/umd/index.min.js"></script>
+
+  <!-- jsPDF & jsPDF AutoTable -->
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+
+  <!-- SheetJS (XLSX) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <style>
+    :root {
+      --rp-primary: #2563eb;
+      --rp-primary-dark: #1d4ed8;
+      --rp-sidebar: #0f172a;
+      --rp-sidebar-hover: #1e293b;
+      --rp-bg: #f1f5f9;
+      --rp-card: #ffffff;
+      --rp-border: #e2e8f0;
+      --rp-text: #0f172a;
+      --rp-muted: #64748b;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--rp-bg);
+      color: var(--rp-text);
+      overflow-x: hidden;
+      margin: 0;
+    }
+
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+
+    /* Sidebar Architecture */
+    #sidebar {
+      width: 265px;
+      height: 100vh;
+      height: 100dvh;
+      max-height: 100dvh;
+      overflow: hidden;
+      background: var(--rp-sidebar);
+      color: #f8fafc;
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      z-index: 1045;
+      transition: transform 0.25s ease-in-out;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #sidebar-nav-list {
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    #sidebar .nav-link {
+      color: #cbd5e1;
+      padding: 0.65rem 1rem;
+      border-radius: 0.5rem;
+      margin: 0.15rem 0.65rem;
+      font-size: 0.9rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      transition: all 0.15s ease;
+    }
+
+    #sidebar .nav-link:hover {
+      background: var(--rp-sidebar-hover);
+      color: #ffffff;
+    }
+
+    #sidebar .nav-link.active {
+      background: var(--rp-primary);
+      color: #ffffff;
+      font-weight: 600;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+    }
+
+    #main-wrapper {
+      margin-left: 265px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      transition: margin-left 0.25s ease-in-out;
+    }
+
+    @media (max-width: 991.98px) {
+      #sidebar {
+        transform: translateX(-100%);
+      }
+      #sidebar.show {
+        transform: translateX(0);
+      }
+      #main-wrapper {
+        margin-left: 0;
+      }
+    }
+
+    #sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 1040;
+    }
+    #sidebar-backdrop.show { display: block; }
+
+    /* Top Header */
+    .topbar {
+      background: #ffffff;
+      border-bottom: 1px solid var(--rp-border);
+      position: sticky;
+      top: 0;
+      z-index: 1030;
+      padding: 0.65rem 1rem;
+    }
+
+    /* Cards & KPIs */
+    .kpi-card {
+      background: #ffffff;
+      border: 1px solid var(--rp-border);
+      border-radius: 0.85rem;
+      padding: 1rem;
+      height: 100%;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
+    }
+    .kpi-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 0.65rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      flex-shrink: 0;
+    }
+
+    .panel-card {
+      background: #ffffff;
+      border: 1px solid var(--rp-border);
+      border-radius: 0.85rem;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+    }
+
+    /* Touch-friendly controls */
+    .btn, .form-control, .form-select {
+      min-height: 42px;
+      border-radius: 0.55rem;
+    }
+    .btn-sm { min-height: 34px; }
+
+    /* Prevent iOS Safari auto-zoom on input focus & improve mobile legibility */
+    @media (max-width: 767.98px) {
+      input.form-control, select.form-select, textarea.form-control {
+        font-size: 16px !important;
+      }
+      .form-control-sm, .form-select-sm {
+        min-height: 38px;
+        font-size: 15px !important;
+      }
+      #main-wrapper {
+        padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+      }
+      .topbar {
+        padding: 0.55rem 0.75rem;
+      }
+      .topbar h5 {
+        font-size: 1.05rem;
+      }
+      .kpi-card {
+        padding: 0.75rem;
+        gap: 0.65rem !important;
+      }
+      .kpi-icon {
+        width: 36px;
+        height: 36px;
+        font-size: 1.05rem;
+      }
+    }
+
+    /* Mobile Bottom Navigation Bar */
+    #mobile-bottom-nav {
+      display: none;
+    }
+    @media (max-width: 991.98px) {
+      #mobile-bottom-nav {
+        display: flex;
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 1035;
+        background: #ffffff;
+        border-top: 1px solid var(--rp-border);
+        box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+      }
+      #mobile-bottom-nav .mob-nav-btn {
+        flex: 1;
+        border: none;
+        background: transparent;
+        padding: 0.45rem 0.25rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        color: var(--rp-muted);
+        font-size: 0.7rem;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      #mobile-bottom-nav .mob-nav-btn i {
+        font-size: 1.2rem;
+        line-height: 1;
+      }
+      #mobile-bottom-nav .mob-nav-btn.active {
+        color: var(--rp-primary);
+      }
+    }
+
+    /* Responsive Tables -> Stacked Mobile Cards on Smartphones */
+    @media (max-width: 767.98px) {
+      .table-mobile-cards thead {
+        display: none;
+      }
+      .table-mobile-cards,
+      .table-mobile-cards tbody,
+      .table-mobile-cards tr,
+      .table-mobile-cards td {
+        display: block;
+        width: 100%;
+      }
+      .table-mobile-cards tr {
+        background: #ffffff;
+        border: 1px solid var(--rp-border);
+        border-radius: 0.75rem;
+        padding: 0.65rem 0.85rem;
+        margin-bottom: 0.65rem;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      }
+      .table-mobile-cards td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        text-align: right !important;
+        padding: 0.32rem 0;
+        border-bottom: 1px dashed #e2e8f0;
+        gap: 0.75rem;
+      }
+      .table-mobile-cards td:last-child {
+        border-bottom: none;
+        padding-top: 0.5rem;
+      }
+      .table-mobile-cards td::before {
+        content: attr(data-label);
+        font-weight: 600;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        color: var(--rp-muted);
+        text-align: left;
+        flex-shrink: 0;
+      }
+      .table-mobile-cards td[colspan]::before {
+        display: none;
+      }
+      .table-mobile-cards td[colspan] {
+        justify-content: center;
+        text-align: center !important;
+      }
+    }
+
+    /* POS Product Tiles */
+    .pos-product-card {
+      border: 1px solid var(--rp-border);
+      border-radius: 0.75rem;
+      background: #fff;
+      padding: 0.75rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      user-select: none;
+      min-height: 92px;
+    }
+    .pos-product-card:hover, .pos-product-card:active {
+      border-color: var(--rp-primary);
+      background: #eff6ff;
+      transform: scale(0.99);
+    }
+
+    /* Responsive Tables -> Mobile Cards option & smooth scroll */
+    .table-responsive {
+      border-radius: 0.65rem;
+      -webkit-overflow-scrolling: touch;
+    }
+    .btn-sm { min-height: 32px; }
+
+    /* POS Product Tiles */
+    .pos-product-card {
+      border: 1px solid var(--rp-border);
+      border-radius: 0.75rem;
+      background: #fff;
+      padding: 0.75rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+    .pos-product-card:hover, .pos-product-card:active {
+      border-color: var(--rp-primary);
+      background: #eff6ff;
+    }
+
+    /* Responsive Tables -> Mobile Cards option & smooth scroll */
+    .table-responsive {
+      border-radius: 0.65rem;
+    }
+    .table thead th {
+      background: #f8fafc;
+      color: #475569;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-weight: 700;
+      border-bottom: 1px solid var(--rp-border);
+      white-space: nowrap;
+    }
+    .table td {
+      vertical-align: middle;
+      font-size: 0.88rem;
+    }
+
+    /* Camera Scanner Viewport */
+    #scanner-video {
+      width: 100%;
+      max-height: 280px;
+      object-fit: cover;
+      border-radius: 0.75rem;
+      background: #000;
+    }
+
+    /* Login Screen */
+    #login-screen {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    /* Dedicated Print CSS for A4, 80mm & 58mm Thermal Receipts */
+    @media print {
+      body * { visibility: hidden !important; }
+      #print-area, #print-area * { visibility: visible !important; }
+      #print-area {
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+        color: #000 !important;
+      }
+      .no-print { display: none !important; }
+      body.print-58mm #print-area { width: 58mm !important; font-size: 10px !important; }
+      body.print-80mm #print-area { width: 80mm !important; font-size: 11px !important; }
+      body.print-a4 #print-area { width: 210mm !important; font-size: 12px !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Hidden Dedicated Print Container -->
+  <div id="print-area"></div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1090;" id="toast-container"></div>
+
+  <!-- ==================== LOGIN & FIRST-TIME SETUP SCREEN ==================== -->
+  <div id="login-screen">
+    <div class="card border-0 shadow-lg" style="max-width: 440px; width: 100%; border-radius: 1rem;">
+      <div class="card-body p-4 p-sm-5">
+        <div class="text-center mb-4">
+          <div class="d-inline-flex align-items-center justify-content-center bg-primary text-white rounded-3 mb-3" style="width: 56px; height: 56px; font-size: 1.75rem;">
+            <i class="bi bi-shop-window"></i>
+          </div>
+          <h4 class="fw-bold mb-1" id="auth-screen-title">RetailPulse Pro</h4>
+          <p class="text-muted small mb-0" id="auth-screen-subtitle">Smart Retail Business Management & POS</p>
+        </div>
+
+        <!-- Google Apps Script Backend Link (Shown only during first-time setup) -->
+        <div id="login-backend-sync-box" class="mb-3 p-2.5 bg-light border rounded-3">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label class="form-label small fw-semibold mb-0"><i class="bi bi-cloud-check text-primary me-1"></i>Google Sheets Backend Sync</label>
+            <span class="badge bg-secondary" id="login-sync-badge">Offline</span>
+          </div>
+          <div class="input-group input-group-sm">
+            <input type="url" id="login-api-url" class="form-control font-mono" placeholder="Paste Google Apps Script /exec URL..." />
+            <button type="button" class="btn btn-outline-primary" id="btn-connect-backend" onclick="connectBackendFromLogin()">Connect</button>
+          </div>
+        </div>
+
+        <!-- Standard Sign-In Form -->
+        <form id="login-form" class="d-none" onsubmit="handleLogin(event)">
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Username</label>
+            <div class="input-group">
+              <span class="input-group-text bg-light"><i class="bi bi-person"></i></span>
+              <input type="text" id="login-username" class="form-control" placeholder="Enter username" autocomplete="username" required />
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Password</label>
+            <div class="input-group">
+              <span class="input-group-text bg-light"><i class="bi bi-lock"></i></span>
+              <input type="password" id="login-password" class="form-control" placeholder="Enter password" autocomplete="current-password" required />
+            </div>
+          </div>
+
+          <div id="login-error" class="alert alert-danger py-2 small d-none"></div>
+
+          <button type="submit" class="btn btn-primary w-100 fw-semibold py-2 mt-1">
+            <i class="bi bi-box-arrow-in-right me-1"></i> Sign In to System
+          </button>
+        </form>
+
+        <!-- First-Time Owner Account Setup Form (Shown only when no accounts exist yet) -->
+        <form id="setup-owner-form" class="d-none" onsubmit="handleOwnerSetup(event)">
+          <div class="alert alert-info py-2 small mb-3">
+            <i class="bi bi-shield-lock me-1"></i><strong>First-Time Setup:</strong> Create your primary Owner / Administrator account to initialize the system.
+          </div>
+
+          <div class="mb-2">
+            <label class="form-label fw-semibold small">Business / Store Name</label>
+            <input type="text" id="setup-business-name" class="form-control" placeholder="e.g., My Retail Store" required />
+          </div>
+
+          <div class="mb-2">
+            <label class="form-label fw-semibold small">Owner Full Name</label>
+            <input type="text" id="setup-owner-name" class="form-control" placeholder="e.g., Rajesh Kumar" required />
+          </div>
+
+          <div class="mb-2">
+            <label class="form-label fw-semibold small">Owner Username</label>
+            <input type="text" id="setup-owner-username" class="form-control" placeholder="Choose login username" autocomplete="username" required />
+          </div>
+
+          <div class="mb-2">
+            <label class="form-label fw-semibold small">Owner Password</label>
+            <input type="password" id="setup-owner-password" class="form-control" placeholder="Minimum 6 characters" minlength="6" autocomplete="new-password" required />
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Confirm Password</label>
+            <input type="password" id="setup-owner-confirm" class="form-control" placeholder="Re-enter password" minlength="6" autocomplete="new-password" required />
+          </div>
+
+          <div id="setup-error" class="alert alert-danger py-2 small d-none"></div>
+
+          <button type="submit" class="btn btn-primary w-100 fw-semibold py-2">
+            <i class="bi bi-check-circle me-1"></i> Create Owner Account & Launch
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN APPLICATION SHELL ==================== -->
+  <div id="app-shell" class="d-none">
+    <div id="sidebar-backdrop" onclick="toggleSidebar(false)"></div>
+
+    <!-- Collapsible Sidebar -->
+    <aside id="sidebar">
+      <div class="p-3 border-bottom border-secondary border-opacity-25 d-flex align-items-center justify-content-between">
+        <div class="d-flex align-items-center gap-2 overflow-hidden">
+          <div class="bg-primary text-white rounded-2 d-flex align-items-center justify-content-center flex-shrink-0" style="width: 36px; height: 36px;">
+            <i class="bi bi-shop"></i>
+          </div>
+          <div class="text-truncate">
+            <div class="fw-bold text-white text-truncate" id="sidebar-store-name">RetailPulse Store</div>
+            <div class="text-secondary small" style="font-size: 0.72rem;" id="sidebar-user-role">Owner • Admin</div>
+          </div>
+        </div>
+        <button class="btn btn-sm btn-dark d-lg-none" onclick="toggleSidebar(false)" aria-label="Close menu">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <div class="flex-grow-1 overflow-auto py-2" id="sidebar-nav-list"></div>
+
+      <div class="p-3 border-top border-secondary border-opacity-25">
+        <button class="btn btn-outline-danger btn-sm w-100 d-flex align-items-center justify-content-center gap-2" onclick="logout()">
+          <i class="bi bi-box-arrow-left"></i> Logout
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div id="main-wrapper">
+      <!-- Top Navigation Bar -->
+      <header class="topbar d-flex align-items-center justify-content-between gap-2">
+        <div class="d-flex align-items-center gap-2">
+          <button class="btn btn-light border d-lg-none" onclick="toggleSidebar(true)" aria-label="Open menu">
+            <i class="bi bi-list fs-5"></i>
+          </button>
+          <div>
+            <h5 class="mb-0 fw-bold" id="page-title">Dashboard</h5>
+            <div class="text-muted small d-none d-sm-block" id="page-subtitle">Real-time retail analytics & operations (Asia/Kolkata IST)</div>
+          </div>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+          <span class="badge bg-success-subtle text-success border border-success-subtle d-none d-md-inline-flex align-items-center gap-1 py-2 px-2" id="sync-status-badge">
+            <i class="bi bi-cloud-check"></i> Local Mode
+          </span>
+          <button class="btn btn-outline-secondary btn-sm" onclick="syncWithBackend()" title="Sync with Google Sheets">
+            <i class="bi bi-arrow-repeat"></i> <span class="d-none d-md-inline">Sync</span>
+          </button>
+          <button class="btn btn-primary btn-sm fw-semibold" onclick="navigateTo('pos')">
+            <i class="bi bi-upc-scan me-1"></i> <span class="d-none d-sm-inline">New Bill</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Global Date Filter Bar (Shown on analytical & transactional modules) -->
+      <div id="global-date-bar" class="bg-white border-bottom px-3 py-2">
+        <div class="row g-2 align-items-center">
+          <div class="col-12 col-md-auto">
+            <span class="small fw-semibold text-muted"><i class="bi bi-calendar3 me-1"></i>Date Range (IST):</span>
+          </div>
+          <div class="col-6 col-sm-4 col-md-auto">
+            <select id="date-preset-select" class="form-select form-select-sm" onchange="applyDatePreset(this.value)">
+              <option value="today">Today</option>
+              <option value="yesterday">Yesterday</option>
+              <option value="this_week">This Week</option>
+              <option value="last_week">Last Week</option>
+              <option value="this_month" selected>This Month</option>
+              <option value="last_month">Last Month</option>
+              <option value="this_year">This Year</option>
+              <option value="last_year">Previous Year</option>
+              <option value="custom">Custom Range</option>
+            </select>
+          </div>
+          <div class="col-6 col-sm-4 col-md-auto">
+            <input type="date" id="filter-start-date" class="form-control form-control-sm" onchange="onCustomDateChange()" />
+          </div>
+          <div class="col-6 col-sm-4 col-md-auto">
+            <input type="date" id="filter-end-date" class="form-control form-control-sm" onchange="onCustomDateChange()" />
+          </div>
+          <div class="col-6 col-md-auto ms-md-auto text-end">
+            <span class="badge bg-light text-dark border font-mono" id="active-date-display">DD-MM-YYYY</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dynamic Module Content Area -->
+      <main class="p-2 p-sm-3 p-md-4 flex-grow-1" id="module-container"></main>
+    </div>
+
+    <!-- Mobile Bottom Quick-Navigation Bar -->
+    <nav id="mobile-bottom-nav" aria-label="Mobile Quick Navigation">
+      <button type="button" class="mob-nav-btn" data-mod="dashboard" onclick="navigateTo('dashboard')">
+        <i class="bi bi-speedometer2"></i>
+        <span>Dashboard</span>
+      </button>
+      <button type="button" class="mob-nav-btn" data-mod="pos" onclick="navigateTo('pos')">
+        <i class="bi bi-upc-scan"></i>
+        <span>POS Bill</span>
+      </button>
+      <button type="button" class="mob-nav-btn" data-mod="products" onclick="navigateTo('products')">
+        <i class="bi bi-box-seam"></i>
+        <span>Products</span>
+      </button>
+      <button type="button" class="mob-nav-btn" data-mod="reports" onclick="navigateTo('reports')">
+        <i class="bi bi-file-earmark-bar-graph"></i>
+        <span>Reports</span>
+      </button>
+      <button type="button" class="mob-nav-btn" onclick="toggleSidebar(true)">
+        <i class="bi bi-grid-3x3-gap"></i>
+        <span>All Menus</span>
+      </button>
+    </nav>
+  </div>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Barcode Camera Scanner Modal -->
+  <div class="modal fade" id="scannerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold"><i class="bi bi-camera-video me-2 text-primary"></i>Scan Product Barcode</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" onclick="stopBarcodeScanner()"></button>
+        </div>
+        <div class="modal-body text-center">
+          <video id="scanner-video" playsinline></video>
+          <p class="small text-muted mt-2 mb-2" id="scanner-status">Point smartphone camera at EAN-13, UPC, or Code-128 barcode.</p>
+          <div class="input-group mt-2">
+            <input type="text" id="manual-barcode-input" class="form-control" placeholder="Or type/scan barcode manually..." />
+            <button class="btn btn-primary" onclick="handleManualBarcodeSubmit()">Add</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Invoice Preview & Print / WhatsApp Modal -->
+  <div class="modal fade" id="invoiceModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold"><i class="bi bi-receipt me-2 text-primary"></i>Tax Invoice & Receipt</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body bg-light">
+          <div class="d-flex flex-wrap gap-2 justify-content-center mb-3">
+            <button class="btn btn-dark btn-sm" onclick="printInvoiceLayout('a4')"><i class="bi bi-printer me-1"></i>Print A4</button>
+            <button class="btn btn-outline-dark btn-sm" onclick="printInvoiceLayout('80mm')"><i class="bi bi-receipt me-1"></i>80mm Thermal</button>
+            <button class="btn btn-outline-dark btn-sm" onclick="printInvoiceLayout('58mm')"><i class="bi bi-receipt-cutoff me-1"></i>58mm Thermal</button>
+            <button class="btn btn-danger btn-sm" onclick="downloadInvoicePDF()"><i class="bi bi-file-earmark-pdf me-1"></i>Download PDF</button>
+            <button class="btn btn-success btn-sm" onclick="shareInvoiceWhatsApp()"><i class="bi bi-whatsapp me-1"></i>Share via WhatsApp</button>
+          </div>
+          <div id="invoice-preview-box" class="bg-white p-3 p-md-4 border rounded shadow-sm mx-auto" style="max-width: 720px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Product Add/Edit Modal -->
+  <div class="modal fade" id="productModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <form id="product-form" onsubmit="saveProduct(event)">
+          <div class="modal-header">
+            <h5 class="modal-title fw-bold" id="product-modal-title">Add New Product</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <input type="hidden" id="prod-id" />
+            <div class="row g-3">
+              <div class="col-12 col-md-6">
+                <label class="form-label small fw-semibold">Product Name *</label>
+                <input type="text" id="prod-name" class="form-control" required />
+              </div>
+              <div class="col-12 col-md-6">
+                <label class="form-label small fw-semibold">Barcode (Auto or Scan) *</label>
+                <div class="input-group">
+                  <input type="text" id="prod-barcode" class="form-control font-mono" required />
+                  <button type="button" class="btn btn-outline-secondary" onclick="generateRandomBarcode()" title="Generate EAN Barcode"><i class="bi bi-upc"></i></button>
+                  <button type="button" class="btn btn-outline-primary" onclick="openBarcodeScanner('product')" title="Scan with Camera"><i class="bi bi-camera"></i></button>
+                </div>
+              </div>
+              <div class="col-6 col-md-4">
+                <label class="form-label small fw-semibold">Category *</label>
+                <input type="text" id="prod-category" list="category-list" class="form-control" required />
+                <datalist id="category-list"></datalist>
+              </div>
+              <div class="col-6 col-md-4">
+                <label class="form-label small fw-semibold">Brand</label>
+                <input type="text" id="prod-brand" class="form-control" />
+              </div>
+              <div class="col-12 col-md-4">
+                <label class="form-label small fw-semibold">HSN Code</label>
+                <input type="text" id="prod-hsn" class="form-control font-mono" placeholder="e.g. 1006" />
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label small fw-semibold">Purchase Price (₹) *</label>
+                <input type="number" step="0.01" min="0" id="prod-purchase-price" class="form-control" required />
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label small fw-semibold">Selling Price (₹) *</label>
+                <input type="number" step="0.01" min="0" id="prod-selling-price" class="form-control" required />
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label small fw-semibold">MRP (₹) *</label>
+                <input type="number" step="0.01" min="0" id="prod-mrp" class="form-control" required />
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label small fw-semibold">GST Rate (%) *</label>
+                <select id="prod-gst" class="form-select">
+                  <option value="0">0% (Exempt)</option>
+                  <option value="5">5%</option>
+                  <option value="12">12%</option>
+                  <option value="18" selected>18%</option>
+                  <option value="28">28%</option>
+                </select>
+              </div>
+              <div class="col-6 col-md-4">
+                <label class="form-label small fw-semibold">Available Stock *</label>
+                <input type="number" step="1" min="0" id="prod-stock" class="form-control" required />
+              </div>
+              <div class="col-6 col-md-4">
+                <label class="form-label small fw-semibold">Min Stock Alert Level *</label>
+                <input type="number" step="1" min="0" id="prod-min-stock" class="form-control" value="5" required />
+              </div>
+              <div class="col-12 col-md-4">
+                <label class="form-label small fw-semibold">Primary Supplier</label>
+                <select id="prod-supplier" class="form-select"></select>
+              </div>
+              <div class="col-12 col-md-6">
+                <label class="form-label small fw-semibold">Product Image URL (Optional)</label>
+                <input type="url" id="prod-image" class="form-control" placeholder="https://..." />
+              </div>
+              <div class="col-12 col-md-6">
+                <label class="form-label small fw-semibold">Description / Notes</label>
+                <input type="text" id="prod-desc" class="form-control" />
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary fw-semibold">Save Product</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- User Account Create/Edit Modal (Owner & Staff) -->
+  <div class="modal fade" id="userModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <form id="user-account-form" onsubmit="saveUserAccount(event)">
+          <div class="modal-header">
+            <h5 class="modal-title fw-bold" id="user-modal-title">Create User Account</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <input type="hidden" id="edit-user-id" />
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Full Name *</label>
+              <input type="text" id="edit-user-name" class="form-control" placeholder="e.g., Priya Sharma" required />
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Login Username *</label>
+              <input type="text" id="edit-user-username" class="form-control" placeholder="e.g., priya.pos" autocomplete="off" required />
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Account Role *</label>
+              <select id="edit-user-role" class="form-select" required>
+                <option value="Employee">Staff (Employee)</option>
+                <option value="Owner">Owner / Administrator</option>
+              </select>
+              <div class="form-text small">Owners have unrestricted full access. Staff access is controlled by Role Permissions below.</div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold" id="edit-user-pass-label">Password *</label>
+              <input type="password" id="edit-user-password" class="form-control" placeholder="Minimum 6 characters" autocomplete="new-password" />
+              <div class="form-text small d-none" id="edit-user-pass-hint">Leave blank to keep existing password unchanged.</div>
+            </div>
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" id="edit-user-active" checked />
+              <label class="form-check-label small fw-semibold" for="edit-user-active">Account Active (Can sign in)</label>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary fw-semibold">Save Account</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Generic Report Preview Modal -->
+  <div class="modal fade" id="reportPreviewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold" id="report-modal-title">Report Preview</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body" id="report-modal-body"></div>
+        <div class="modal-footer">
+          <button class="btn btn-danger btn-sm" id="btn-report-pdf"><i class="bi bi-file-pdf me-1"></i>Export PDF</button>
+          <button class="btn btn-success btn-sm" id="btn-report-xlsx"><i class="bi bi-file-earmark-excel me-1"></i>Export Excel (.xlsx)</button>
+          <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bootstrap 5 JS Bundle -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    /**
+     * ============================================================================
+     * SMART RETAIL BUSINESS MANAGEMENT SYSTEM — COMPLETE FRONTEND ENGINE
+     * ============================================================================
+     * Timezone: Asia/Kolkata (IST) | Display Date: DD-MM-YYYY | Currency: INR (₹)
+     */
+
+    const STORAGE_KEY = 'retailpulse_pro_db_v1';
+    const SESSION_KEY = 'retailpulse_pro_session_v1';
+
+    // Default Employee Module Permissions (Owner always has full access)
+    const DEFAULT_EMPLOYEE_PERMISSIONS = {
+      dashboard: true,
+      pos: true,
+      products: true,
+      inventory: true,
+      purchases: false,
+      customers: true,
+      suppliers: false,
+      expenses: false,
+      payments: true,
+      returns: true,
+      cashclosing: true,
+      gst: false,
+      reports: true,
+      settings: false
+    };
+
+    const MODULES_META = [
+      { id: 'dashboard', label: 'Dashboard', icon: 'bi-speedometer2' },
+      { id: 'pos', label: 'POS Billing', icon: 'bi-upc-scan' },
+      { id: 'products', label: 'Products', icon: 'bi-box-seam' },
+      { id: 'inventory', label: 'Inventory & Stock', icon: 'bi-boxes' },
+      { id: 'purchases', label: 'Purchases', icon: 'bi-cart-plus' },
+      { id: 'customers', label: 'Customers', icon: 'bi-people' },
+      { id: 'suppliers', label: 'Suppliers', icon: 'bi-truck' },
+      { id: 'expenses', label: 'Expenses', icon: 'bi-wallet2' },
+      { id: 'payments', label: 'Payments', icon: 'bi-cash-coin' },
+      { id: 'returns', label: 'Returns & Refunds', icon: 'bi-arrow-return-left' },
+      { id: 'cashclosing', label: 'Daily Cash Closing', icon: 'bi-safe' },
+      { id: 'gst', label: 'GST & Tax Reports', icon: 'bi-percent' },
+      { id: 'reports', label: 'Reports & Exports', icon: 'bi-file-earmark-bar-graph' },
+      { id: 'settings', label: 'Settings & Backup', icon: 'bi-gear' }
+    ];
+
+    // Application State
+    let AppState = {
+      currentModule: 'dashboard',
+      session: null,
+      apiUrl: localStorage.getItem('retailpulse_gas_url') || '',
+      dateFilter: {
+        preset: 'this_month',
+        start: '',
+        end: ''
+      },
+      cart: [],
+      billDiscount: 0,
+      selectedCustomerId: 'CUST-WALKIN',
+      activeInvoice: null,
+      scannerTarget: 'pos',
+      charts: {},
+      db: null
+    };
+
+    // ==================== IST TIMEZONE & DATE UTILITIES ====================
+    function getISTDateObj(dateInput = new Date()) {
+      const str = new Date(dateInput).toLocaleString('en-US', { timeZone: 'Asia/Kolkata' });
+      return new Date(str);
+    }
+
+    function getISTTodayISO() {
+      const d = getISTDateObj();
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function formatDisplayDate(isoStr) {
+      if (!isoStr) return '';
+      const clean = String(isoStr).split('T')[0];
+      const parts = clean.split('-');
+      if (parts.length !== 3) return isoStr;
+      return `${parts[2]}-${parts[1]}-${parts[0]}`;
+    }
+
+    function formatCurrency(val) {
+      const num = Number(val || 0);
+      const sym = AppState.db?.Settings?.currencySymbol || '₹';
+      return sym + num.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function generateId(prefix) {
+      return `${prefix}-${Date.now().toString(36).toUpperCase()}${Math.floor(100 + Math.random() * 899)}`;
+    }
+
+    async function sha256(text) {
+      const msgBuffer = new TextEncoder().encode(text);
+      const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function showToast(message, type = 'primary') {
+      const container = document.getElementById('toast-container');
+      const id = 'toast-' + Date.now();
+      const html = `
+        <div id="${id}" class="toast align-items-center text-bg-${type} border-0" role="alert">
+          <div class="d-flex">
+            <div class="toast-body fw-medium">${message}</div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+          </div>
+        </div>`;
+      container.insertAdjacentHTML('beforeend', html);
+      const el = document.getElementById(id);
+      const toast = new bootstrap.Toast(el, { delay: 3200 });
+      toast.show();
+      el.addEventListener('hidden.bs.toast', () => el.remove());
+    }
+
+    // ==================== CLEAN PRODUCTION DATABASE INITIALIZATION ====================
+    async function initDatabase() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        AppState.db = JSON.parse(saved);
+        if (!AppState.db.UserPermissions) {
+          AppState.db.UserPermissions = { Employee: { ...DEFAULT_EMPLOYEE_PERMISSIONS } };
+        }
+        return;
+      }
+
+      AppState.db = {
+        Settings: {
+          businessName: 'My Retail Store',
+          address: '',
+          mobile: '',
+          email: '',
+          gstin: '',
+          stateCode: '33',
+          currencySymbol: '₹',
+          gstInclusive: false,
+          invoicePrefix: 'INV-',
+          invoiceCounter: 1001,
+          thermalSize: '80mm',
+          lowStockDefault: 5,
+          allowNegativeStock: false,
+          lastBackupDate: 'Never'
+        },
+        Users: [],
+        UserPermissions: {
+          Employee: { ...DEFAULT_EMPLOYEE_PERMISSIONS }
+        },
+        Categories: [
+          { categoryId: 'CAT-01', name: 'Groceries & Staples' },
+          { categoryId: 'CAT-02', name: 'Beverages & Snacks' },
+          { categoryId: 'CAT-03', name: 'Personal Care' },
+          { categoryId: 'CAT-04', name: 'Household & Cleaning' },
+          { categoryId: 'CAT-05', name: 'Electronics & Accessories' }
+        ],
+        Suppliers: [],
+        Customers: [
+          { customerId: 'CUST-WALKIN', name: 'Walk-in Retail Customer', mobile: '', email: '', address: 'Counter Sale', gstin: '', totalPurchases: 0, amountPaid: 0, outstanding: 0 }
+        ],
+        Products: [],
+        Sales: [],
+        SaleItems: [],
+        Purchases: [],
+        PurchaseItems: [],
+        Expenses: [],
+        Payments: [],
+        StockMovements: [],
+        Returns: [],
+        ReturnItems: [],
+        CashClosing: [],
+        BackupHistory: [],
+        AuditLogs: []
+      };
+      saveDatabase();
+    }
+
+    function saveDatabase() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(AppState.db));
+    }
+
+    function logAudit(action, details) {
+      AppState.db.AuditLogs.unshift({
+        logId: generateId('LOG'),
+        timestamp: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }),
+        user: AppState.session ? AppState.session.username : 'System',
+        action,
+        details
+      });
+      if (AppState.db.AuditLogs.length > 500) AppState.db.AuditLogs.pop();
+      saveDatabase();
+    }
+
+    // ==================== GOOGLE APPS SCRIPT API BRIDGE ====================
+    async function callAppsScriptAPI(action, payload = {}, silent = false) {
+      if (!AppState.apiUrl) {
+        return { status: 'local', message: 'Running in offline/local storage mode' };
+      }
+      try {
+        const res = await fetch(AppState.apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action,
+            token: AppState.session?.token || '',
+            payload
+          })
+        });
+        const json = await res.json();
+        if (json.status === 'error' && !silent) {
+          showToast('Cloud Sync Error: ' + json.message, 'danger');
+        }
+        return json;
+      } catch (err) {
+        console.warn('Apps Script unreachable, continuing locally:', err);
+        if (!silent) {
+          showToast('Saved locally (Google Sheets unreachable)', 'warning');
+        }
+        return { status: 'offline', error: err.message };
+      }
+    }
+
+    async function connectBackendFromLogin() {
+      const urlInput = document.getElementById('login-api-url');
+      const badge = document.getElementById('login-sync-badge');
+      const btn = document.getElementById('btn-connect-backend');
+      const url = urlInput.value.trim();
+
+      if (!url) {
+        AppState.apiUrl = '';
+        localStorage.removeItem('retailpulse_gas_url');
+        badge.className = 'badge bg-secondary';
+        badge.textContent = 'Offline';
+        refreshAuthScreenMode();
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Checking...';
+      AppState.apiUrl = url;
+      localStorage.setItem('retailpulse_gas_url', url);
+
+      const res = await callAppsScriptAPI('CHECK_STATUS', {}, true);
+      btn.disabled = false;
+      btn.textContent = 'Connect';
+
+      if (res && res.status === 'success') {
+        badge.className = 'badge bg-success';
+        badge.textContent = 'Connected';
+        showToast('Connected to Google Sheets Backend!', 'success');
+        if (res.hasOwner) {
+          document.getElementById('login-backend-sync-box').classList.add('d-none');
+          document.getElementById('setup-owner-form').classList.add('d-none');
+          document.getElementById('login-form').classList.remove('d-none');
+          document.getElementById('auth-screen-subtitle').textContent = 'Sign in with your Google Sheets Store Account';
+        } else {
+          refreshAuthScreenMode();
+        }
+      } else {
+        badge.className = 'badge bg-danger';
+        badge.textContent = 'Failed';
+        showToast('Could not verify Apps Script URL. Ensure Web App is deployed to Anyone.', 'danger');
+      }
+    }
+
+    async function syncWithBackend(silent = false) {
+      if (!AppState.apiUrl) {
+        if (!silent) showToast('Configure your Google Apps Script Web App URL in Settings to sync.', 'info');
+        return;
+      }
+      if (!silent) showToast('Syncing with Google Sheets...', 'info');
+      const res = await callAppsScriptAPI('GET_ALL_DATA', {}, silent);
+      if (res && res.status === 'success' && res.data) {
+        const d = res.data;
+        const tableKeys = ['Products', 'Categories', 'Sales', 'SaleItems', 'Purchases', 'PurchaseItems', 'Customers', 'Suppliers', 'Expenses', 'Payments', 'StockMovements', 'Returns', 'ReturnItems', 'CashClosing', 'BackupHistory', 'AuditLogs'];
+        tableKeys.forEach((k) => {
+          if (Array.isArray(d[k])) {
+            AppState.db[k] = d[k];
+          }
+        });
+        if (!AppState.db.Customers.some(c => c.customerId === 'CUST-WALKIN')) {
+          AppState.db.Customers.unshift({ customerId: 'CUST-WALKIN', name: 'Walk-in Retail Customer', mobile: '', email: '', address: 'Counter Sale', gstin: '', totalPurchases: 0, amountPaid: 0, outstanding: 0 });
+        }
+        if (d.Settings && Object.keys(d.Settings).length > 0) {
+          AppState.db.Settings = { ...AppState.db.Settings, ...d.Settings };
+        }
+        if (Array.isArray(d.Users) && d.Users.length > 0) {
+          const localHashMap = {};
+          AppState.db.Users.forEach(u => { localHashMap[u.userId] = u.passwordHash; });
+          AppState.db.Users = d.Users.map(u => ({
+            ...u,
+            passwordHash: u.passwordHash || localHashMap[u.userId] || ''
+          }));
+        }
+        if (d.UserPermissions && d.UserPermissions.Employee) {
+          AppState.db.UserPermissions.Employee = { ...DEFAULT_EMPLOYEE_PERMISSIONS, ...d.UserPermissions.Employee };
+        }
+        saveDatabase();
+        document.getElementById('sidebar-store-name').textContent = AppState.db.Settings.businessName;
+        renderSidebar();
+        renderCurrentModule();
+        if (!silent) showToast('Synchronized with Google Sheets!', 'success');
+      }
+    }
+
+    // ==================== AUTHENTICATION & FIRST-TIME SETUP ====================
+    function refreshAuthScreenMode() {
+      const urlInput = document.getElementById('login-api-url');
+      const badge = document.getElementById('login-sync-badge');
+      const backendBox = document.getElementById('login-backend-sync-box');
+      if (urlInput) urlInput.value = AppState.apiUrl || '';
+      if (badge) {
+        badge.className = AppState.apiUrl ? 'badge bg-success' : 'badge bg-secondary';
+        badge.textContent = AppState.apiUrl ? 'Configured' : 'Offline';
+      }
+
+      const hasOwner = AppState.db.Users.some(u => u.role === 'Owner' && u.active);
+      const loginForm = document.getElementById('login-form');
+      const setupForm = document.getElementById('setup-owner-form');
+      const subtitle = document.getElementById('auth-screen-subtitle');
+
+      if (!hasOwner) {
+        if (backendBox) backendBox.classList.remove('d-none');
+        loginForm.classList.add('d-none');
+        setupForm.classList.remove('d-none');
+        subtitle.textContent = 'First-Time Administrator Setup';
+      } else {
+        if (backendBox) backendBox.classList.add('d-none');
+        setupForm.classList.add('d-none');
+        loginForm.classList.remove('d-none');
+        subtitle.textContent = 'Smart Retail Business Management & POS';
+      }
+    }
+
+    async function handleOwnerSetup(e) {
+      e.preventDefault();
+      const bizName = document.getElementById('setup-business-name').value.trim();
+      const ownerName = document.getElementById('setup-owner-name').value.trim();
+      const username = document.getElementById('setup-owner-username').value.trim();
+      const password = document.getElementById('setup-owner-password').value;
+      const confirm = document.getElementById('setup-owner-confirm').value;
+      const errBox = document.getElementById('setup-error');
+
+      if (password !== confirm) {
+        errBox.textContent = 'Passwords do not match. Please re-enter.';
+        errBox.classList.remove('d-none');
+        return;
+      }
+
+      errBox.classList.add('d-none');
+      const hashed = await sha256(password);
+      const newOwner = {
+        userId: generateId('USR'),
+        username,
+        name: ownerName,
+        role: 'Owner',
+        passwordHash: hashed,
+        active: true
+      };
+
+      AppState.db.Settings.businessName = bizName;
+      AppState.db.Users.push(newOwner);
+      saveDatabase();
+
+      if (AppState.apiUrl) {
+        await callAppsScriptAPI('SETUP_OWNER', {
+          ...newOwner,
+          rawPassword: password,
+          businessName: bizName
+        });
+        const apiLogin = await callAppsScriptAPI('LOGIN', { username, password }, true);
+        if (apiLogin && apiLogin.status === 'success' && apiLogin.session) {
+          AppState.session = apiLogin.session;
+          sessionStorage.setItem(SESSION_KEY, JSON.stringify(AppState.session));
+          logAudit('OWNER_SETUP', `Primary Owner account created: ${username}`);
+          showToast('Owner account created & synced with Google Sheets!', 'success');
+          bootApplication();
+          return;
+        }
+      }
+
+      AppState.session = {
+        userId: newOwner.userId,
+        username: newOwner.username,
+        name: newOwner.name,
+        role: newOwner.role,
+        token: generateId('TOK')
+      };
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(AppState.session));
+      logAudit('OWNER_SETUP', `Primary Owner account created: ${username}`);
+      showToast('Owner account created! Welcome to RetailPulse Pro.', 'success');
+      bootApplication();
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const username = document.getElementById('login-username').value.trim();
+      const password = document.getElementById('login-password').value;
+      const errBox = document.getElementById('login-error');
+
+      // 1. If connected to Google Apps Script, authenticate against Google Sheets first
+      if (AppState.apiUrl) {
+        const apiRes = await callAppsScriptAPI('LOGIN', { username, password }, true);
+        if (apiRes && apiRes.status === 'success' && apiRes.session) {
+          errBox.classList.add('d-none');
+          AppState.session = apiRes.session;
+          sessionStorage.setItem(SESSION_KEY, JSON.stringify(AppState.session));
+          await syncWithBackend(true);
+          logAudit('LOGIN', `User ${username} signed in via Google Sheets API`);
+          bootApplication();
+          return;
+        } else if (apiRes && apiRes.status === 'error') {
+          errBox.textContent = apiRes.message || 'Invalid username, password, or inactive account.';
+          errBox.classList.remove('d-none');
+          return;
+        }
+      }
+
+      // 2. Fallback to Local Storage authentication
+      const hashed = await sha256(password);
+      const user = AppState.db.Users.find(
+        u => u.username.toLowerCase() === username.toLowerCase() && u.passwordHash === hashed && u.active
+      );
+
+      if (!user) {
+        errBox.textContent = 'Invalid username, password, or inactive account.';
+        errBox.classList.remove('d-none');
+        return;
+      }
+
+      errBox.classList.add('d-none');
+      AppState.session = {
+        userId: user.userId,
+        username: user.username,
+        name: user.name,
+        role: user.role,
+        token: generateId('TOK')
+      };
+
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(AppState.session));
+      logAudit('LOGIN', `User ${user.username} signed in locally`);
+      bootApplication();
+    }
+
+    function logout() {
+      logAudit('LOGOUT', `User ${AppState.session?.username} logged out`);
+      sessionStorage.removeItem(SESSION_KEY);
+      AppState.session = null;
+      document.getElementById('app-shell').classList.add('d-none');
+      document.getElementById('login-screen').classList.remove('d-none');
+      document.getElementById('login-form').reset();
+      refreshAuthScreenMode();
+    }
+
+    function hasPermission(moduleId) {
+      if (!AppState.session) return false;
+      if (AppState.session.role === 'Owner') return true;
+      const perms = AppState.db.UserPermissions?.Employee || DEFAULT_EMPLOYEE_PERMISSIONS;
+      return Boolean(perms[moduleId]);
+    }
+
+    // ==================== APPLICATION BOOT & NAVIGATION ====================
+    function bootApplication() {
+      document.getElementById('login-screen').classList.add('d-none');
+      document.getElementById('app-shell').classList.remove('d-none');
+
+      document.getElementById('sidebar-store-name').textContent = AppState.db.Settings.businessName;
+      document.getElementById('sidebar-user-role').textContent = `${AppState.session.name} (${AppState.session.role})`;
+
+      const syncBadge = document.getElementById('sync-status-badge');
+      if (AppState.apiUrl) {
+        syncBadge.innerHTML = '<i class="bi bi-cloud-check-fill"></i> Google Sheets Live';
+        syncBadge.className = 'badge bg-primary-subtle text-primary border border-primary-subtle d-none d-md-inline-flex align-items-center gap-1 py-2 px-2';
+      }
+
+      applyDatePreset('this_month', false);
+      renderSidebar();
+
+      const firstAllowed = MODULES_META.find(m => hasPermission(m.id))?.id || 'pos';
+      navigateTo(firstAllowed);
+    }
+
+    function toggleSidebar(show) {
+      const sb = document.getElementById('sidebar');
+      const bd = document.getElementById('sidebar-backdrop');
+      if (show) {
+        sb.classList.add('show');
+        bd.classList.add('show');
+      } else {
+        sb.classList.remove('show');
+        bd.classList.remove('show');
+      }
+    }
+
+    function renderSidebar() {
+      const nav = document.getElementById('sidebar-nav-list');
+      nav.innerHTML = MODULES_META.filter(m => hasPermission(m.id)).map(m => `
+        <a href="javascript:void(0)" class="nav-link ${AppState.currentModule === m.id ? 'active' : ''}" onclick="navigateTo('${m.id}')">
+          <i class="bi ${m.icon}"></i>
+          <span>${m.label}</span>
+        </a>
+      `).join('');
+
+      document.querySelectorAll('#mobile-bottom-nav .mob-nav-btn[data-mod]').forEach(btn => {
+        const mod = btn.getAttribute('data-mod');
+        btn.classList.toggle('d-none', !hasPermission(mod));
+        btn.classList.toggle('active', AppState.currentModule === mod);
+      });
+    }
+
+    // ==================== 5 & 6. BARCODE SCANNING & POS BILLING ====================
+    function renderPOSModule(container) {
+      const db = AppState.db;
+      const nextInvNo = `${db.Settings.invoicePrefix}${db.Settings.invoiceCounter}`;
+
+      container.innerHTML = `
+        <div class="row g-3">
+          <!-- Left: Product Search, Barcode Scanner & Catalog Grid -->
+          <div class="col-12 col-lg-7">
+            <div class="panel-card p-3 mb-3">
+              <div class="row g-2 align-items-center">
+                <div class="col-12 col-sm-8">
+                  <div class="input-group">
+                    <span class="input-group-text bg-white"><i class="bi bi-upc-scan text-primary"></i></span>
+                    <input type="text" id="pos-search-input" class="form-control" placeholder="Scan USB barcode or search product name / code..." autofocus
+                      oninput="filterPOSCatalog(this.value)" onkeydown="handlePOSBarcodeEnter(event)" />
+                  </div>
+                </div>
+                <div class="col-12 col-sm-4">
+                  <button class="btn btn-primary w-100 fw-semibold" onclick="openBarcodeScanner('pos')">
+                    <i class="bi bi-camera me-1"></i> Camera Scan
+                  </button>
+                </div>
+              </div>
+
+              <!-- Quick Category Filter Pills -->
+              <div class="d-flex gap-1 overflow-auto pt-2 pb-1">
+                <button class="btn btn-sm btn-dark rounded-pill px-3" onclick="filterPOSCatalog('', 'ALL')">All</button>
+                ${db.Categories.map(c => `
+                  <button class="btn btn-sm btn-outline-secondary rounded-pill px-3 text-nowrap" onclick="filterPOSCatalog('', '${c.name}')">${c.name}</button>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Product Selection Grid -->
+            <div class="row g-2" id="pos-catalog-grid"></div>
+          </div>
+
+          <!-- Right: Billing Cart & Checkout -->
+          <div class="col-12 col-lg-5">
+            <div class="panel-card p-3">
+              <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+                <div>
+                  <span class="badge bg-primary font-mono">${nextInvNo}</span>
+                  <span class="small text-muted ms-2">${formatDisplayDate(getISTTodayISO())}</span>
+                </div>
+                <button class="btn btn-sm btn-outline-danger" onclick="clearPOSCart()"><i class="bi bi-trash"></i> Clear</button>
+              </div>
+
+              <!-- Customer Selector -->
+              <div class="mb-3">
+                <label class="form-label small fw-semibold mb-1">Customer</label>
+                <div class="input-group input-group-sm">
+                  <select id="pos-customer-select" class="form-select" onchange="AppState.selectedCustomerId = this.value">
+                    ${db.Customers.map(c => `<option value="${c.customerId}" ${c.customerId === AppState.selectedCustomerId ? 'selected' : ''}>${c.name} ${c.mobile ? '(' + c.mobile + ')' : ''}</option>`).join('')}
+                  </select>
+                  <button class="btn btn-outline-primary" onclick="navigateTo('customers')" title="Add Customer"><i class="bi bi-person-plus"></i></button>
+                </div>
+              </div>
+
+              <!-- Cart Items -->
+              <div class="table-responsive mb-3" style="max-height: 290px;">
+                <table class="table table-sm align-middle mb-0">
+                  <thead>
+                    <tr>
+                      <th>Item</th>
+                      <th style="width: 95px;">Qty</th>
+                      <th style="width: 75px;">Disc ₹</th>
+                      <th class="text-end">Total</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="pos-cart-tbody"></tbody>
+                </table>
+              </div>
+
+              <!-- Bill Totals & GST Breakdown -->
+              <div class="bg-light p-3 rounded-3 mb-3">
+                <div class="d-flex justify-content-between small mb-1">
+                  <span>Subtotal:</span>
+                  <span class="fw-semibold" id="pos-subtotal">₹0.00</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center small mb-1">
+                  <span>Bill Discount (₹):</span>
+                  <input type="number" min="0" step="1" id="pos-bill-discount" class="form-control form-control-sm text-end" style="width: 95px;" value="${AppState.billDiscount}" oninput="updateBillDiscount(this.value)" />
+                </div>
+                <div class="d-flex justify-content-between small mb-1">
+                  <span>CGST + SGST:</span>
+                  <span id="pos-gst-total">₹0.00</span>
+                </div>
+                <hr class="my-2" />
+                <div class="d-flex justify-content-between align-items-center">
+                  <span class="fw-bold fs-5">Grand Total:</span>
+                  <span class="fw-bold fs-4 text-primary" id="pos-grand-total">₹0.00</span>
+                </div>
+              </div>
+
+              <!-- Payment Method & Amount -->
+              <div class="row g-2 mb-3">
+                <div class="col-6">
+                  <label class="form-label small fw-semibold mb-1">Payment Method</label>
+                  <select id="pos-payment-method" class="form-select form-select-sm" onchange="toggleSplitPaymentFields()">
+                    <option value="Cash">Cash</option>
+                    <option value="UPI">UPI</option>
+                    <option value="Credit/Debit Card">Credit/Debit Card</option>
+                    <option value="Bank Transfer">Bank Transfer</option>
+                    <option value="Credit Sale">Credit Sale (Pay Later)</option>
+                    <option value="Split Payment">Split Payment (Cash + UPI)</option>
+                  </select>
+                </div>
+                <div class="col-6">
+                  <label class="form-label small fw-semibold mb-1">Amount Paid (₹)</label>
+                  <input type="number" step="0.01" min="0" id="pos-amount-paid" class="form-control form-control-sm fw-bold" oninput="calculatePOSBalance()" />
+                </div>
+
+                <!-- Split Payment Sub-inputs -->
+                <div class="col-12 d-none" id="split-payment-box">
+                  <div class="row g-2 p-2 bg-primary-subtle rounded">
+                    <div class="col-6">
+                      <label class="small fw-semibold">Cash Part (₹)</label>
+                      <input type="number" step="0.01" min="0" id="split-cash-amt" class="form-control form-control-sm" oninput="syncSplitTotal()" />
+                    </div>
+                    <div class="col-6">
+                      <label class="small fw-semibold">UPI Part (₹)</label>
+                      <input type="number" step="0.01" min="0" id="split-upi-amt" class="form-control form-control-sm" oninput="syncSplitTotal()" />
+                    </div>
+                  </div>
+                </div>
+
+                <div class="col-12 d-flex justify-content-between small fw-semibold px-1">
+                  <span id="pos-balance-label">Balance Due:</span>
+                  <span id="pos-balance-val" class="text-danger">₹0.00</span>
+                </div>
+              </div>
+
+              <button class="btn btn-success w-100 fw-bold py-2 fs-6" onclick="completePOSSale()">
+                <i class="bi bi-check2-circle me-1"></i> Complete Sale & Generate Invoice
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      filterPOSCatalog('');
+      renderPOSCart();
+    }
+
+    function filterPOSCatalog(query = '', category = null) {
+      const q = query.trim().toLowerCase();
+      const products = AppState.db.Products.filter(p => {
+        const matchCat = !category || category === 'ALL' || p.category === category;
+        const matchQuery = !q || p.name.toLowerCase().includes(q) || p.barcode.toLowerCase().includes(q) || p.productId.toLowerCase().includes(q);
+        return matchCat && matchQuery;
+      });
+
+      const grid = document.getElementById('pos-catalog-grid');
+      if (!grid) return;
+      grid.innerHTML = products.map(p => `
+        <div class="col-6 col-sm-4">
+          <div class="pos-product-card h-100 d-flex flex-column justify-content-between" onclick="addProductToCart('${p.productId}')">
+            <div>
+              <div class="d-flex justify-content-between align-items-start gap-1 mb-1">
+                <span class="badge bg-light text-dark border font-mono" style="font-size: 0.68rem;">${p.barcode}</span>
+                <span class="badge ${Number(p.stock) <= Number(p.minStock) ? 'bg-danger' : 'bg-success-subtle text-success'}" style="font-size: 0.68rem;">
+                  Stock: ${p.stock}
+                </span>
+              </div>
+              <div class="fw-semibold small mb-1">${p.name}</div>
+            </div>
+            <div class="d-flex justify-content-between align-items-center pt-1 border-top">
+              <span class="fw-bold text-primary">${formatCurrency(p.sellingPrice)}</span>
+              <span class="text-muted" style="font-size: 0.72rem;">GST ${p.gstPercent}%</span>
+            </div>
+          </div>
+        </div>
+      `).join('') || '<div class="col-12 text-center text-muted py-4">No matching products found.</div>';
+    }
+
+    function handlePOSBarcodeEnter(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const code = e.target.value.trim();
+        if (!code) return;
+        const found = AppState.db.Products.find(p => p.barcode === code || p.productId.toLowerCase() === code.toLowerCase());
+        if (found) {
+          addProductToCart(found.productId);
+          e.target.value = '';
+          filterPOSCatalog('');
+        } else {
+          showToast('Barcode not found: ' + code, 'warning');
+        }
+      }
+    }
+
+    function addProductToCart(productId) {
+      const prod = AppState.db.Products.find(p => p.productId === productId);
+      if (!prod) return;
+
+      const allowNeg = AppState.db.Settings.allowNegativeStock;
+      const existing = AppState.cart.find(c => c.productId === productId);
+      const nextQty = existing ? existing.qty + 1 : 1;
+
+      if (!allowNeg && nextQty > Number(prod.stock)) {
+        showToast(`Insufficient stock for ${prod.name} (Available: ${prod.stock})`, 'danger');
+        return;
+      }
+
+      if (existing) {
+        existing.qty = nextQty;
+      } else {
+        AppState.cart.push({
+          productId: prod.productId,
+          productName: prod.name,
+          category: prod.category,
+          hsn: prod.hsn || '',
+          unitPrice: Number(prod.sellingPrice),
+          purchasePrice: Number(prod.purchasePrice),
+          gstPercent: Number(prod.gstPercent),
+          qty: 1,
+          itemDiscount: 0
+        });
+      }
+      renderPOSCart();
+    }
+
+    function updateCartItemQty(idx, qty) {
+      const val = parseInt(qty, 10);
+      if (isNaN(val) || val <= 0) {
+        AppState.cart.splice(idx, 1);
+      } else {
+        const prod = AppState.db.Products.find(p => p.productId === AppState.cart[idx].productId);
+        if (!AppState.db.Settings.allowNegativeStock && prod && val > Number(prod.stock)) {
+          showToast(`Max available stock is ${prod.stock}`, 'warning');
+          AppState.cart[idx].qty = Number(prod.stock);
+        } else {
+          AppState.cart[idx].qty = val;
+        }
+      }
+      renderPOSCart();
+    }
+
+    function updateCartItemDiscount(idx, disc) {
+      AppState.cart[idx].itemDiscount = Math.max(0, Number(disc || 0));
+      renderPOSCart();
+    }
+
+    function updateBillDiscount(val) {
+      AppState.billDiscount = Math.max(0, Number(val || 0));
+      renderPOSCart();
+    }
+
+    function clearPOSCart() {
+      AppState.cart = [];
+      AppState.billDiscount = 0;
+      const bd = document.getElementById('pos-bill-discount');
+      if (bd) bd.value = 0;
+      renderPOSCart();
+    }
+
+    function calculateCartTotals() {
+      const inclusive = AppState.db.Settings.gstInclusive;
+      let subtotal = 0;
+      let totalTax = 0;
+
+      const computedItems = AppState.cart.map(item => {
+        const lineGross = (item.unitPrice * item.qty) - item.itemDiscount;
+        let taxable = 0;
+        let taxAmt = 0;
+        if (inclusive) {
+          taxable = lineGross / (1 + item.gstPercent / 100);
+          taxAmt = lineGross - taxable;
+        } else {
+          taxable = lineGross;
+          taxAmt = taxable * (item.gstPercent / 100);
+        }
+        subtotal += taxable;
+        totalTax += taxAmt;
+        return { ...item, taxable, taxAmt, lineTotal: taxable + taxAmt };
+      });
+
+      const billDisc = Math.min(AppState.billDiscount, subtotal);
+      const taxableAfterBillDisc = Math.max(0, subtotal - billDisc);
+      const taxScale = subtotal > 0 ? (taxableAfterBillDisc / subtotal) : 0;
+      const finalTax = totalTax * taxScale;
+      const grandTotal = Math.round((taxableAfterBillDisc + finalTax) * 100) / 100;
+
+      return {
+        items: computedItems,
+        subtotal,
+        billDiscount: billDisc,
+        taxableAmount: taxableAfterBillDisc,
+        cgst: finalTax / 2,
+        sgst: finalTax / 2,
+        totalTax: finalTax,
+        grandTotal
+      };
+    }
+
+    function renderPOSCart() {
+      const tbody = document.getElementById('pos-cart-tbody');
+      if (!tbody) return;
+
+      const totals = calculateCartTotals();
+      tbody.innerHTML = totals.items.map((item, idx) => `
+        <tr>
+          <td>
+            <div class="fw-semibold small">${item.productName}</div>
+            <div class="text-muted" style="font-size: 0.72rem;">${formatCurrency(item.unitPrice)} + ${item.gstPercent}% GST</div>
+          </td>
+          <td>
+            <input type="number" min="1" class="form-control form-control-sm px-1 text-center" value="${item.qty}" onchange="updateCartItemQty(${idx}, this.value)" />
+          </td>
+          <td>
+            <input type="number" min="0" class="form-control form-control-sm px-1 text-end" value="${item.itemDiscount}" onchange="updateCartItemDiscount(${idx}, this.value)" />
+          </td>
+          <td class="text-end fw-semibold small">${formatCurrency(item.lineTotal)}</td>
+          <td class="text-end">
+            <button class="btn btn-sm text-danger p-0" onclick="updateCartItemQty(${idx}, 0)"><i class="bi bi-x-circle"></i></button>
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="5" class="text-center text-muted py-4">Cart is empty. Scan or tap a product.</td></tr>';
+
+      document.getElementById('pos-subtotal').textContent = formatCurrency(totals.subtotal);
+      document.getElementById('pos-gst-total').textContent = formatCurrency(totals.totalTax);
+      document.getElementById('pos-grand-total').textContent = formatCurrency(totals.grandTotal);
+
+      const method = document.getElementById('pos-payment-method')?.value;
+      const paidInput = document.getElementById('pos-amount-paid');
+      if (paidInput && method !== 'Credit Sale') {
+        paidInput.value = totals.grandTotal.toFixed(2);
+      } else if (paidInput && method === 'Credit Sale') {
+        paidInput.value = '0.00';
+      }
+      calculatePOSBalance();
+    }
+
+    function toggleSplitPaymentFields() {
+      const method = document.getElementById('pos-payment-method').value;
+      const splitBox = document.getElementById('split-payment-box');
+      const paidInput = document.getElementById('pos-amount-paid');
+      const totals = calculateCartTotals();
+
+      splitBox.classList.toggle('d-none', method !== 'Split Payment');
+      if (method === 'Credit Sale') {
+        paidInput.value = '0.00';
+      } else if (method === 'Split Payment') {
+        document.getElementById('split-cash-amt').value = totals.grandTotal.toFixed(2);
+        document.getElementById('split-upi-amt').value = '0.00';
+        paidInput.value = totals.grandTotal.toFixed(2);
+      } else {
+        paidInput.value = totals.grandTotal.toFixed(2);
+      }
+      calculatePOSBalance();
+    }
+
+    function syncSplitTotal() {
+      const c = Number(document.getElementById('split-cash-amt').value || 0);
+      const u = Number(document.getElementById('split-upi-amt').value || 0);
+      document.getElementById('pos-amount-paid').value = (c + u).toFixed(2);
+      calculatePOSBalance();
+    }
+
+    function calculatePOSBalance() {
+      const totals = calculateCartTotals();
+      const paid = Number(document.getElementById('pos-amount-paid')?.value || 0);
+      const diff = totals.grandTotal - paid;
+      const label = document.getElementById('pos-balance-label');
+      const valEl = document.getElementById('pos-balance-val');
+      if (!label || !valEl) return;
+
+      if (diff > 0.01) {
+        label.textContent = 'Balance Due (Credit):';
+        valEl.className = 'text-danger fw-bold';
+        valEl.textContent = formatCurrency(diff);
+      } else if (diff < -0.01) {
+        label.textContent = 'Change to Return:';
+        valEl.className = 'text-success fw-bold';
+        valEl.textContent = formatCurrency(Math.abs(diff));
+      } else {
+        label.textContent = 'Balance Due:';
+        valEl.className = 'text-success fw-bold';
+        valEl.textContent = formatCurrency(0);
+      }
+    }
+
+    async function completePOSSale() {
+      if (AppState.cart.length === 0) {
+        showToast('Please add at least one product to the cart.', 'warning');
+        return;
+      }
+
+      const db = AppState.db;
+      const totals = calculateCartTotals();
+      const method = document.getElementById('pos-payment-method').value;
+      const rawPaid = Number(document.getElementById('pos-amount-paid').value || 0);
+      const amountPaid = Math.min(rawPaid, totals.grandTotal);
+      const balanceDue = Math.max(0, Math.round((totals.grandTotal - amountPaid) * 100) / 100);
+      const customer = db.Customers.find(c => c.customerId === AppState.selectedCustomerId) || db.Customers[0];
+
+      if (balanceDue > 0 && customer.customerId === 'CUST-WALKIN') {
+        showToast('Select a registered customer for Credit / Partial payment sales.', 'warning');
+        return;
+      }
+
+      const invoiceId = `${db.Settings.invoicePrefix}${db.Settings.invoiceCounter}`;
+      db.Settings.invoiceCounter += 1;
+      const today = getISTTodayISO();
+
+      const paymentDetails = method === 'Split Payment' ? {
+        cash: Number(document.getElementById('split-cash-amt').value || 0),
+        upi: Number(document.getElementById('split-upi-amt').value || 0)
+      } : {};
+
+      const invoiceRecord = {
+        invoiceId,
+        date: today,
+        customerId: customer.customerId,
+        customerName: customer.name,
+        subtotal: totals.subtotal,
+        discountAmount: totals.billDiscount,
+        taxableAmount: totals.taxableAmount,
+        cgst: totals.cgst,
+        sgst: totals.sgst,
+        igst: 0,
+        grandTotal: totals.grandTotal,
+        amountPaid,
+        balanceDue,
+        paymentMethod: method,
+        paymentDetails,
+        status: balanceDue > 0 ? 'Partial/Credit' : 'Paid',
+        createdBy: AppState.session.username
+      };
+
+      db.Sales.unshift(invoiceRecord);
+
+      totals.items.forEach(it => {
+        db.SaleItems.push({
+          id: generateId('SI'),
+          invoiceId,
+          date: today,
+          productId: it.productId,
+          productName: it.productName,
+          category: it.category,
+          hsn: it.hsn,
+          qty: it.qty,
+          unitPrice: it.unitPrice,
+          purchasePrice: it.purchasePrice,
+          discount: it.itemDiscount,
+          gstPercent: it.gstPercent,
+          taxAmount: it.taxAmt,
+          total: it.lineTotal
+        });
+
+        // Deduct Inventory & Record Audit Movement
+        const prod = db.Products.find(p => p.productId === it.productId);
+        if (prod) {
+          prod.stock = Number(prod.stock) - Number(it.qty);
+          db.StockMovements.unshift({
+            movementId: generateId('STK'),
+            date: today,
+            productId: prod.productId,
+            productName: prod.name,
+            type: 'Sale Out',
+            qtyChange: -Number(it.qty),
+            balanceAfter: prod.stock,
+            reference: invoiceId,
+            user: AppState.session.username
+          });
+        }
+      });
+
+      // Update Customer Ledger
+      customer.totalPurchases = Number(customer.totalPurchases || 0) + totals.grandTotal;
+      customer.amountPaid = Number(customer.amountPaid || 0) + amountPaid;
+      customer.outstanding = Number(customer.outstanding || 0) + balanceDue;
+
+      // Record Payment
+      let paymentRecord = null;
+      if (amountPaid > 0) {
+        paymentRecord = {
+          paymentId: generateId('PAY'),
+          date: today,
+          type: 'Customer Receipt',
+          partyId: customer.customerId,
+          partyName: customer.name,
+          referenceId: invoiceId,
+          amount: amountPaid,
+          method,
+          notes: `POS Sale ${invoiceId}`
+        };
+        db.Payments.unshift(paymentRecord);
+      }
+
+      saveDatabase();
+      logAudit('SALE_CREATED', `Invoice ${invoiceId} for ${formatCurrency(totals.grandTotal)}`);
+
+      // Sync to Google Apps Script
+      await callAppsScriptAPI('CREATE_SALE', {
+        invoice: invoiceRecord,
+        items: totals.items,
+        customer,
+        payment: paymentRecord,
+        invoiceCounter: db.Settings.invoiceCounter
+      });
+
+      clearPOSCart();
+      renderPOSModule(document.getElementById('module-container'));
+      openInvoicePreview(invoiceId);
+      showToast(`Invoice ${invoiceId} completed!`, 'success');
+    }
+
+    // ==================== 5. ZXING CAMERA BARCODE SCANNER ====================
+    let codeReader = null;
+    async function openBarcodeScanner(target = 'pos') {
+      AppState.scannerTarget = target;
+      const modal = new bootstrap.Modal(document.getElementById('scannerModal'));
+      modal.show();
+      const statusEl = document.getElementById('scanner-status');
+
+      try {
+        if (typeof ZXing !== 'undefined') {
+          codeReader = new ZXing.BrowserMultiFormatReader();
+          statusEl.textContent = 'Starting camera... Please allow camera permission.';
+          await codeReader.decodeFromVideoDevice(null, 'scanner-video', (result, err) => {
+            if (result) {
+              const scannedCode = result.getText();
+              stopBarcodeScanner();
+              bootstrap.Modal.getInstance(document.getElementById('scannerModal'))?.hide();
+              processScannedCode(scannedCode);
+            }
+          });
+        } else {
+          statusEl.textContent = 'Camera scanner library unavailable offline. Use manual barcode entry below.';
+        }
+      } catch (e) {
+        statusEl.textContent = 'Camera access denied or unavailable on this browser. Enter barcode manually below.';
+      }
+    }
+
+    function stopBarcodeScanner() {
+      if (codeReader) {
+        try { codeReader.reset(); } catch (e) {}
+        codeReader = null;
+      }
+    }
+
+    function handleManualBarcodeSubmit() {
+      const code = document.getElementById('manual-barcode-input').value.trim();
+      if (!code) return;
+      document.getElementById('manual-barcode-input').value = '';
+      stopBarcodeScanner();
+      bootstrap.Modal.getInstance(document.getElementById('scannerModal'))?.hide();
+      processScannedCode(code);
+    }
+
+    function processScannedCode(code) {
+      if (AppState.scannerTarget === 'product') {
+        const inp = document.getElementById('prod-barcode');
+        if (inp) inp.value = code;
+        showToast('Barcode captured: ' + code, 'success');
+      } else {
+        const prod = AppState.db.Products.find(p => p.barcode === code || p.productId === code);
+        if (prod) {
+          addProductToCart(prod.productId);
+          showToast(`Added ${prod.name} to cart`, 'success');
+        } else {
+          showToast(`No product matched barcode ${code}`, 'warning');
+        }
+      }
+    }
+
+    // ==================== 7 & 8. THERMAL PRINTING & WHATSAPP SHARING ====================
+    function openInvoicePreview(invoiceId) {
+      const db = AppState.db;
+      const inv = db.Sales.find(s => s.invoiceId === invoiceId);
+      if (!inv) return;
+      const items = db.SaleItems.filter(i => i.invoiceId === invoiceId);
+      const cust = db.Customers.find(c => c.customerId === inv.customerId) || { name: inv.customerName };
+      AppState.activeInvoice = { inv, items, cust };
+
+      const s = db.Settings;
+      const html = `
+        <div class="invoice-doc">
+          <div class="text-center border-bottom pb-2 mb-2">
+            <h5 class="fw-bold mb-0">${s.businessName}</h5>
+            <div class="small">${s.address || ''}</div>
+            <div class="small">${s.mobile ? 'Ph: ' + s.mobile : ''} ${s.gstin ? '| GSTIN: ' + s.gstin : ''}</div>
+          </div>
+          <div class="d-flex justify-content-between small mb-2">
+            <div>
+              <div><strong>Invoice:</strong> ${inv.invoiceId}</div>
+              <div><strong>Date:</strong> ${formatDisplayDate(inv.date)}</div>
+            </div>
+            <div class="text-end">
+              <div><strong>Customer:</strong> ${cust.name}</div>
+              ${cust.mobile ? `<div>Ph: ${cust.mobile}</div>` : ''}
+              ${cust.gstin ? `<div>GSTIN: ${cust.gstin}</div>` : ''}
+            </div>
+          </div>
+          <table class="table table-sm table-bordered small mb-2">
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th class="text-center">Qty</th>
+                <th class="text-end">Rate</th>
+                <th class="text-end">GST</th>
+                <th class="text-end">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${items.map(i => `
+                <tr>
+                  <td>${i.productName} ${i.discount > 0 ? `<br><small class="text-muted">Disc: -₹${i.discount}</small>` : ''}</td>
+                  <td class="text-center">${i.qty}</td>
+                  <td class="text-end">${Number(i.unitPrice).toFixed(2)}</td>
+                  <td class="text-end">${i.gstPercent}%</td>
+                  <td class="text-end fw-semibold">${Number(i.total).toFixed(2)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+          <div class="row justify-content-end small">
+            <div class="col-12 col-sm-6">
+              <div class="d-flex justify-content-between"><span>Taxable Subtotal:</span><span>${formatCurrency(inv.taxableAmount)}</span></div>
+              ${inv.discountAmount > 0 ? `<div class="d-flex justify-content-between"><span>Bill Discount:</span><span>-${formatCurrency(inv.discountAmount)}</span></div>` : ''}
+              <div class="d-flex justify-content-between"><span>CGST (${(items[0]?.gstPercent || 0) / 2}%):</span><span>${formatCurrency(inv.cgst)}</span></div>
+              <div class="d-flex justify-content-between"><span>SGST (${(items[0]?.gstPercent || 0) / 2}%):</span><span>${formatCurrency(inv.sgst)}</span></div>
+              <div class="d-flex justify-content-between fw-bold fs-6 border-top pt-1 mt-1"><span>Grand Total:</span><span>${formatCurrency(inv.grandTotal)}</span></div>
+              <div class="d-flex justify-content-between"><span>Paid (${inv.paymentMethod}):</span><span>${formatCurrency(inv.amountPaid)}</span></div>
+              <div class="d-flex justify-content-between fw-semibold"><span>Balance Due:</span><span>${formatCurrency(inv.balanceDue)}</span></div>
+            </div>
+          </div>
+          <div class="text-center small text-muted border-top pt-2 mt-3">
+            Thank you for shopping with ${s.businessName}! Visit again.
+          </div>
+        </div>
+      `;
+
+      document.getElementById('invoice-preview-box').innerHTML = html;
+      new bootstrap.Modal(document.getElementById('invoiceModal')).show();
+    }
+
+    function printInvoiceLayout(size = 'a4') {
+      const previewHtml = document.getElementById('invoice-preview-box').innerHTML;
+      document.getElementById('print-area').innerHTML = previewHtml;
+      document.body.classList.remove('print-a4', 'print-80mm', 'print-58mm');
+      document.body.classList.add(`print-${size}`);
+      window.print();
+    }
+
+    function buildInvoicePDFDoc() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+      const { inv, items, cust } = AppState.activeInvoice;
+      const s = AppState.db.Settings;
+
+      doc.setFontSize(16);
+      doc.setFont(undefined, 'bold');
+      doc.text(s.businessName, 14, 18);
+      doc.setFontSize(9);
+      doc.setFont(undefined, 'normal');
+      if (s.address) doc.text(s.address, 14, 24);
+      doc.text(`${s.mobile ? 'Mobile: ' + s.mobile : ''}   ${s.gstin ? 'GSTIN: ' + s.gstin : ''}`, 14, 29);
+
+      doc.setFontSize(11);
+      doc.setFont(undefined, 'bold');
+      doc.text(`TAX INVOICE: ${inv.invoiceId}`, 140, 18);
+      doc.setFontSize(9);
+      doc.setFont(undefined, 'normal');
+      doc.text(`Date: ${formatDisplayDate(inv.date)}`, 140, 24);
+      doc.text(`Customer: ${cust.name}`, 140, 29);
+
+      doc.autoTable({
+        startY: 36,
+        head: [['#', 'Product', 'HSN', 'Qty', 'Rate', 'Disc', 'GST%', 'Total']],
+        body: items.map((it, idx) => [
+          idx + 1,
+          it.productName,
+          it.hsn || '-',
+          it.qty,
+          Number(it.unitPrice).toFixed(2),
+          Number(it.discount).toFixed(2),
+          it.gstPercent + '%',
+          Number(it.total).toFixed(2)
+        ]),
+        theme: 'grid',
+        headStyles: { fillColor: [37, 99, 235] }
+      });
+
+      const finalY = doc.lastAutoTable.finalY + 8;
+      doc.setFontSize(10);
+      doc.text(`Taxable Amount: Rs. ${Number(inv.taxableAmount).toFixed(2)}`, 130, finalY);
+      doc.text(`CGST + SGST: Rs. ${Number(inv.cgst + inv.sgst).toFixed(2)}`, 130, finalY + 6);
+      doc.setFont(undefined, 'bold');
+      doc.text(`Grand Total: Rs. ${Number(inv.grandTotal).toFixed(2)}`, 130, finalY + 13);
+      doc.setFont(undefined, 'normal');
+      doc.text(`Paid (${inv.paymentMethod}): Rs. ${Number(inv.amountPaid).toFixed(2)}`, 130, finalY + 19);
+      doc.text(`Balance Due: Rs. ${Number(inv.balanceDue).toFixed(2)}`, 130, finalY + 25);
+
+      return doc;
+    }
+
+    function downloadInvoicePDF() {
+      if (!AppState.activeInvoice) return;
+      const doc = buildInvoicePDFDoc();
+      doc.save(`${AppState.activeInvoice.inv.invoiceId}.pdf`);
+      showToast('Invoice PDF downloaded.', 'success');
+    }
+
+    async function shareInvoiceWhatsApp() {
+      if (!AppState.activeInvoice) return;
+      const { inv, cust } = AppState.activeInvoice;
+      const s = AppState.db.Settings;
+
+      const summary = `*${s.businessName} — Tax Invoice*\n` +
+        `Invoice No: *${inv.invoiceId}*\n` +
+        `Date: ${formatDisplayDate(inv.date)}\n` +
+        `Customer: ${cust.name}\n` +
+        `Grand Total: *${formatCurrency(inv.grandTotal)}*\n` +
+        `Payment Status: *${inv.status}* (Paid: ${formatCurrency(inv.amountPaid)}, Due: ${formatCurrency(inv.balanceDue)})\n` +
+        `Thank you for your business!`;
+
+      // Try native Web Share API with PDF file attachment on supported mobile browsers
+      try {
+        const doc = buildInvoicePDFDoc();
+        const pdfBlob = doc.output('blob');
+        const file = new File([pdfBlob], `${inv.invoiceId}.pdf`, { type: 'application/pdf' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            title: `Invoice ${inv.invoiceId}`,
+            text: summary,
+            files: [file]
+          });
+          return;
+        }
+      } catch (e) {
+        // Fallback to WhatsApp Click-to-Chat URL
+      }
+
+      const phone = (cust.mobile || '').replace(/\D/g, '');
+      const waPhone = phone.length === 10 ? '91' + phone : phone;
+      const waUrl = `https://wa.me/${waPhone}?text=${encodeURIComponent(summary)}`;
+      window.open(waUrl, '_blank', 'noopener');
+      showToast('Opened WhatsApp share window. Complete sending in WhatsApp.', 'info');
+    }
+
+    // ==================== 4. PRODUCT MANAGEMENT ====================
+    function renderProductsModule(container) {
+      const db = AppState.db;
+      container.innerHTML = `
+        <div class="panel-card p-3 mb-3">
+          <div class="row g-2 align-items-center">
+            <div class="col-12 col-md-4">
+              <input type="text" id="prod-search" class="form-control" placeholder="Search name, barcode, brand..." oninput="renderProductsTable()" />
+            </div>
+            <div class="col-6 col-md-3">
+              <select id="prod-cat-filter" class="form-select" onchange="renderProductsTable()">
+                <option value="ALL">All Categories</option>
+                ${db.Categories.map(c => `<option value="${c.name}">${c.name}</option>`).join('')}
+              </select>
+            </div>
+            <div class="col-6 col-md-3">
+              <select id="prod-sort" class="form-select" onchange="renderProductsTable()">
+                <option value="name">Sort: Name (A-Z)</option>
+                <option value="stock_asc">Sort: Stock (Low to High)</option>
+                <option value="price_desc">Sort: Price (High to Low)</option>
+                <option value="profit_desc">Sort: Profit Margin</option>
+              </select>
+            </div>
+            <div class="col-12 col-md-2 text-end">
+              <button class="btn btn-primary w-100 fw-semibold" onclick="openProductModal()">
+                <i class="bi bi-plus-lg me-1"></i> Add Product
+              </button>
+        <div class="panel-card p-2 p-sm-3">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 table-mobile-cards">
+              <thead>
+                <tr>
+                  <th>Code / Barcode</th>
+                  <th>Product</th>
+                  <th>Category</th>
+                  <th class="text-end">Cost</th>
+                  <th class="text-end">Selling</th>
+                  <th class="text-end">Profit/Unit</th>
+                  <th class="text-center">GST</th>
+                  <th class="text-center">Stock</th>
+                  <th class="text-end">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="products-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      `;
+      renderProductsTable();
+    }
+
+    function renderProductsTable() {
+      const q = (document.getElementById('prod-search')?.value || '').toLowerCase();
+      const cat = document.getElementById('prod-cat-filter')?.value || 'ALL';
+      const sort = document.getElementById('prod-sort')?.value || 'name';
+
+      let list = AppState.db.Products.filter(p => {
+        const matchCat = cat === 'ALL' || p.category === cat;
+        const matchQ = !q || p.name.toLowerCase().includes(q) || p.barcode.toLowerCase().includes(q) || (p.brand || '').toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+
+      list.sort((a, b) => {
+        if (sort === 'stock_asc') return Number(a.stock) - Number(b.stock);
+        if (sort === 'price_desc') return Number(b.sellingPrice) - Number(a.sellingPrice);
+        if (sort === 'profit_desc') return (b.sellingPrice - b.purchasePrice) - (a.sellingPrice - a.purchasePrice);
+        return a.name.localeCompare(b.name);
+      });
+
+      const tbody = document.getElementById('products-tbody');
+      if (!tbody) return;
+      tbody.innerHTML = list.map(p => {
+        const profit = Number(p.sellingPrice) - Number(p.purchasePrice);
+        const isLow = Number(p.stock) <= Number(p.minStock);
+        return `
+          <tr>
+            <td data-label="Code / Barcode">
+              <div>
+                <div class="fw-bold font-mono small">${p.productId}</div>
+                <div class="text-muted font-mono" style="font-size: 0.75rem;"><i class="bi bi-upc"></i> ${p.barcode}</div>
+              </div>
+            </td>
+            <td data-label="Product">
+              <div>
+                <div class="fw-semibold">${p.name}</div>
+                <div class="small text-muted">${p.brand || ''} ${p.hsn ? '• HSN ' + p.hsn : ''}</div>
+              </div>
+            </td>
+            <td data-label="Category"><span class="badge bg-light text-dark border">${p.category}</span></td>
+            <td data-label="Cost" class="text-end">${formatCurrency(p.purchasePrice)}</td>
+            <td data-label="Selling" class="text-end fw-semibold">${formatCurrency(p.sellingPrice)}</td>
+            <td data-label="Profit/Unit" class="text-end text-success fw-semibold">${formatCurrency(profit)}</td>
+            <td data-label="GST" class="text-center">${p.gstPercent}%</td>
+            <td data-label="Stock" class="text-center">
+              <span class="badge ${isLow ? 'bg-danger' : 'bg-success'}">${p.stock}</span>
+            </td>
+            <td data-label="Actions" class="text-end text-nowrap">
+              <button class="btn btn-sm btn-outline-primary" onclick="openProductModal('${p.productId}')" title="Edit"><i class="bi bi-pencil"></i></button>
+              <button class="btn btn-sm btn-outline-danger" onclick="deleteProduct('${p.productId}')" title="Delete"><i class="bi bi-trash"></i></button>
+            </td>
+          </tr>
+        `;
+      }).join('') || '<tr><td colspan="9" class="text-center text-muted py-4">No products found.</td></tr>';
+    }
+
+    function openProductModal(productId = null) {
+      const db = AppState.db;
+      document.getElementById('category-list').innerHTML = db.Categories.map(c => `<option value="${c.name}">`).join('');
+      document.getElementById('prod-supplier').innerHTML = '<option value="">-- Optional --</option>' +
+        db.Suppliers.map(s => `<option value="${s.supplierId}">${s.name}</option>`).join('');
+
+      if (productId) {
+        const p = db.Products.find(x => x.productId === productId);
+        document.getElementById('product-modal-title').textContent = 'Edit Product';
+        document.getElementById('prod-id').value = p.productId;
+        document.getElementById('prod-name').value = p.name;
+        document.getElementById('prod-barcode').value = p.barcode;
+        document.getElementById('prod-category').value = p.category;
+        document.getElementById('prod-brand').value = p.brand || '';
+        document.getElementById('prod-hsn').value = p.hsn || '';
+        document.getElementById('prod-purchase-price').value = p.purchasePrice;
+        document.getElementById('prod-selling-price').value = p.sellingPrice;
+        document.getElementById('prod-mrp').value = p.mrp;
+        document.getElementById('prod-gst').value = p.gstPercent;
+        document.getElementById('prod-stock').value = p.stock;
+        document.getElementById('prod-min-stock').value = p.minStock;
+        document.getElementById('prod-supplier').value = p.supplierId || '';
+        document.getElementById('prod-image').value = p.imageUrl || '';
+        document.getElementById('prod-desc').value = p.description || '';
+      } else {
+        document.getElementById('product-modal-title').textContent = 'Add New Product';
+        document.getElementById('product-form').reset();
+        document.getElementById('prod-id').value = '';
+        document.getElementById('prod-min-stock').value = db.Settings.lowStockDefault || 5;
+        generateRandomBarcode();
+      }
+
+      new bootstrap.Modal(document.getElementById('productModal')).show();
+    }
+
+    function generateRandomBarcode() {
+      const code = '890' + Math.floor(1000000000 + Math.random() * 8999999999);
+      document.getElementById('prod-barcode').value = code.slice(0, 13);
+    }
+
+    async function saveProduct(e) {
+      e.preventDefault();
+      const db = AppState.db;
+      const existingId = document.getElementById('prod-id').value;
+      const catName = document.getElementById('prod-category').value.trim();
+
+      if (!db.Categories.some(c => c.name.toLowerCase() === catName.toLowerCase())) {
+        db.Categories.push({ categoryId: generateId('CAT'), name: catName });
+      }
+
+      const prodObj = {
+        productId: existingId || generateId('PRD'),
+        name: document.getElementById('prod-name').value.trim(),
+        barcode: document.getElementById('prod-barcode').value.trim(),
+        category: catName,
+        brand: document.getElementById('prod-brand').value.trim(),
+        hsn: document.getElementById('prod-hsn').value.trim(),
+        purchasePrice: Number(document.getElementById('prod-purchase-price').value),
+        sellingPrice: Number(document.getElementById('prod-selling-price').value),
+        mrp: Number(document.getElementById('prod-mrp').value),
+        gstPercent: Number(document.getElementById('prod-gst').value),
+        stock: Number(document.getElementById('prod-stock').value),
+        minStock: Number(document.getElementById('prod-min-stock').value),
+        supplierId: document.getElementById('prod-supplier').value,
+        imageUrl: document.getElementById('prod-image').value.trim(),
+        description: document.getElementById('prod-desc').value.trim()
+      };
+
+      let openingMovement = null;
+      if (existingId) {
+        const idx = db.Products.findIndex(p => p.productId === existingId);
+        db.Products[idx] = prodObj;
+        logAudit('PRODUCT_UPDATED', `Updated ${prodObj.name}`);
+      } else {
+        db.Products.unshift(prodObj);
+        if (prodObj.stock > 0) {
+          openingMovement = {
+            movementId: generateId('STK'),
+            date: getISTTodayISO(),
+            productId: prodObj.productId,
+            productName: prodObj.name,
+            type: 'Opening Stock',
+            qtyChange: prodObj.stock,
+            balanceAfter: prodObj.stock,
+            reference: 'INIT',
+            user: AppState.session.username
+          };
+          db.StockMovements.unshift(openingMovement);
+        }
+        logAudit('PRODUCT_ADDED', `Added ${prodObj.name}`);
+      }
+
+      saveDatabase();
+      await callAppsScriptAPI('SAVE_PRODUCT', { ...prodObj, openingMovement });
+      bootstrap.Modal.getInstance(document.getElementById('productModal'))?.hide();
+      renderProductsTable();
+      showToast('Product saved successfully!', 'success');
+    }
+
+    async function deleteProduct(productId) {
+      if (!confirm('Are you sure you want to delete this product?')) return;
+      AppState.db.Products = AppState.db.Products.filter(p => p.productId !== productId);
+      saveDatabase();
+      logAudit('PRODUCT_DELETED', `Deleted product ${productId}`);
+      await callAppsScriptAPI('DELETE_PRODUCT', { productId });
+      renderProductsTable();
+      showToast('Product deleted.', 'info');
+    }
+
+    // ==================== 13. INVENTORY & STOCK MANAGEMENT ====================
+    function renderInventoryModule(container) {
+      const db = AppState.db;
+      const totalValuation = db.Products.reduce((a, p) => a + (Number(p.stock) * Number(p.purchasePrice)), 0);
+      const retailValuation = db.Products.reduce((a, p) => a + (Number(p.stock) * Number(p.sellingPrice)), 0);
+      const lowCount = db.Products.filter(p => Number(p.stock) <= Number(p.minStock)).length;
+
+      container.innerHTML = `
+        <div class="row g-3 mb-4">
+          <div class="col-12 col-md-4">
+            <div class="kpi-card">
+              <div class="text-muted small">Inventory Cost Valuation</div>
+              <div class="fw-bold fs-4 text-primary">${formatCurrency(totalValuation)}</div>
+            </div>
+          </div>
+          <div class="col-12 col-md-4">
+            <div class="kpi-card">
+              <div class="text-muted small">Potential Retail Valuation</div>
+              <div class="fw-bold fs-4 text-success">${formatCurrency(retailValuation)}</div>
+            </div>
+          </div>
+          <div class="col-12 col-md-4">
+            <div class="kpi-card">
+              <div class="text-muted small">Reorder Alerts (Low Stock)</div>
+              <div class="fw-bold fs-4 text-danger">${lowCount} Items</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stock Adjustment / Damage Entry -->
+        <div class="panel-card p-3 mb-4">
+          <h6 class="fw-bold mb-3">Record Stock Adjustment / Damage / Return Restock</h6>
+          <form class="row g-2 align-items-end" onsubmit="recordStockAdjustment(event)">
+            <div class="col-12 col-md-4">
+              <label class="form-label small fw-semibold">Product *</label>
+              <select id="adj-product" class="form-select" required>
+                ${db.Products.map(p => `<option value="${p.productId}">${p.name} (Curr: ${p.stock})</option>`).join('')}
+              </select>
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small fw-semibold">Adjustment Type *</label>
+              <select id="adj-type" class="form-select">
+                <option value="Stock Addition (+)">Stock Addition (+)</option>
+                <option value="Damaged / Expired (-)">Damaged / Expired (-)</option>
+                <option value="Audit Shrinkage (-)">Audit Shrinkage (-)</option>
+                <option value="Stock Transfer (-)">Stock Transfer (-)</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-2">
+              <label class="form-label small fw-semibold">Quantity *</label>
+              <input type="number" min="1" id="adj-qty" class="form-control" required />
+            </div>
+            <div class="col-12 col-md-3">
+              <button type="submit" class="btn btn-primary w-100 fw-semibold">Apply Adjustment</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Auditable Stock Movement Ledger -->
+        <div class="panel-card p-3">
+          <h6 class="fw-bold mb-3">Auditable Stock Movement History</h6>
+          <div class="table-responsive">
+            <table class="table table-sm table-hover mb-0">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Product</th>
+                  <th>Movement Type</th>
+                  <th class="text-end">Qty Change</th>
+                  <th class="text-end">Balance After</th>
+                  <th>Reference</th>
+                  <th>User</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${db.StockMovements.slice(0, 50).map(m => `
+                  <tr>
+                    <td class="small">${formatDisplayDate(m.date)}</td>
+                    <td class="fw-semibold">${m.productName}</td>
+                    <td><span class="badge bg-light text-dark border">${m.type}</span></td>
+                    <td class="text-end fw-bold ${m.qtyChange >= 0 ? 'text-success' : 'text-danger'}">${m.qtyChange >= 0 ? '+' + m.qtyChange : m.qtyChange}</td>
+                    <td class="text-end font-mono">${m.balanceAfter}</td>
+                    <td class="font-mono small">${m.reference}</td>
+                    <td class="small">${m.user}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    async function recordStockAdjustment(e) {
+      e.preventDefault();
+      const prodId = document.getElementById('adj-product').value;
+      const type = document.getElementById('adj-type').value;
+      const qty = parseInt(document.getElementById('adj-qty').value, 10);
+      const prod = AppState.db.Products.find(p => p.productId === prodId);
+      if (!prod) return;
+
+      const isAdd = type.includes('(+)');
+      const delta = isAdd ? qty : -qty;
+      if (!AppState.db.Settings.allowNegativeStock && (Number(prod.stock) + delta) < 0) {
+        showToast('Cannot reduce stock below zero.', 'danger');
+        return;
+      }
+
+      prod.stock = Number(prod.stock) + delta;
+      const movement = {
+        movementId: generateId('STK'),
+        date: getISTTodayISO(),
+        productId: prod.productId,
+        productName: prod.name,
+        type,
+        qtyChange: delta,
+        balanceAfter: prod.stock,
+        reference: 'MANUAL-ADJ',
+        user: AppState.session.username
+      };
+      AppState.db.StockMovements.unshift(movement);
+      saveDatabase();
+      logAudit('STOCK_ADJUSTED', `${prod.name}: ${delta} (${type})`);
+      await callAppsScriptAPI('ADJUST_STOCK', { product: prod, movement });
+      renderInventoryModule(document.getElementById('module-container'));
+      showToast('Stock adjusted and logged.', 'success');
+    }
+
+    // ==================== 9. PURCHASE MANAGEMENT ====================
+    function renderPurchasesModule(container) {
+      const db = AppState.db;
+      const filteredPurchases = db.Purchases.filter(p => isDateInRange(p.date));
+
+      container.innerHTML = `
+        <div class="panel-card p-3 mb-4">
+          <h6 class="fw-bold mb-3"><i class="bi bi-cart-plus me-1 text-primary"></i>Record Supplier Purchase & Restock</h6>
+          <form class="row g-2 align-items-end" onsubmit="recordPurchase(event)">
+            <div class="col-12 col-md-3">
+              <label class="form-label small fw-semibold">Supplier *</label>
+              <select id="pur-supplier" class="form-select" required>
+                ${db.Suppliers.map(s => `<option value="${s.supplierId}">${s.name}</option>`).join('')}
+              </select>
+            </div>
+            <div class="col-12 col-md-3">
+              <label class="form-label small fw-semibold">Product *</label>
+              <select id="pur-product" class="form-select" required>
+                ${db.Products.map(p => `<option value="${p.productId}">${p.name} (Cost: ₹${p.purchasePrice})</option>`).join('')}
+              </select>
+            </div>
+            <div class="col-6 col-md-2">
+              <label class="form-label small fw-semibold">Supplier Inv #</label>
+              <input type="text" id="pur-inv-no" class="form-control" placeholder="BILL-001" required />
+            </div>
+            <div class="col-6 col-md-1">
+              <label class="form-label small fw-semibold">Qty *</label>
+              <input type="number" min="1" id="pur-qty" class="form-control" value="10" required />
+            </div>
+            <div class="col-6 col-md-2">
+              <label class="form-label small fw-semibold">Unit Cost (₹) *</label>
+              <input type="number" step="0.01" min="0" id="pur-cost" class="form-control" required />
+            </div>
+            <div class="col-6 col-md-1">
+              <label class="form-label small fw-semibold">GST %</label>
+              <input type="number" min="0" max="28" id="pur-gst" class="form-control" value="18" />
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small fw-semibold">Amount Paid Now (₹) *</label>
+              <input type="number" step="0.01" min="0" id="pur-paid" class="form-control" value="0" required />
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small fw-semibold">Payment Mode</label>
+              <select id="pur-method" class="form-select">
+                <option value="Bank Transfer">Bank Transfer</option>
+                <option value="UPI">UPI</option>
+                <option value="Cash">Cash</option>
+                <option value="Credit">Credit</option>
+              </select>
+            </div>
+            <div class="col-12 col-md-3">
+              <button type="submit" class="btn btn-primary w-100 fw-semibold">Confirm Purchase</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel-card p-2 p-sm-3">
+          <h6 class="fw-bold mb-3">Purchase History (Selected Date Range)</h6>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 table-mobile-cards">
+              <thead>
+                <tr>
+                  <th>Purchase ID</th>
+                  <th>Date</th>
+                  <th>Supplier</th>
+                  <th>Supplier Inv</th>
+                  <th class="text-end">GST</th>
+                  <th class="text-end">Grand Total</th>
+                  <th class="text-end">Paid</th>
+                  <th class="text-end">Balance</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filteredPurchases.map(p => `
+                  <tr>
+                    <td data-label="Purchase ID" class="font-mono small">${p.purchaseId}</td>
+                    <td data-label="Date">${formatDisplayDate(p.date)}</td>
+                    <td data-label="Supplier" class="fw-semibold">${p.supplierName}</td>
+                    <td data-label="Supplier Inv" class="font-mono small">${p.supplierInvoiceNo}</td>
+                    <td data-label="GST" class="text-end">${formatCurrency(p.gstAmount)}</td>
+                    <td data-label="Grand Total" class="text-end fw-bold">${formatCurrency(p.grandTotal)}</td>
+                    <td data-label="Paid" class="text-end text-success">${formatCurrency(p.amountPaid)}</td>
+                    <td data-label="Balance" class="text-end text-danger fw-semibold">${formatCurrency(p.balanceDue)}</td>
+                  </tr>
+                `).join('') || '<tr><td colspan="8" class="text-center text-muted py-4">No purchases in selected date range.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    async function recordPurchase(e) {
+      e.preventDefault();
+      const db = AppState.db;
+      const supplier = db.Suppliers.find(s => s.supplierId === document.getElementById('pur-supplier').value);
+      const product = db.Products.find(p => p.productId === document.getElementById('pur-product').value);
+      if (!supplier || !product) return;
+
+      const qty = parseInt(document.getElementById('pur-qty').value, 10);
+      const unitCost = Number(document.getElementById('pur-cost').value);
+      const gstPct = Number(document.getElementById('pur-gst').value || 0);
+      const subtotal = qty * unitCost;
+      const gstAmt = subtotal * (gstPct / 100);
+      const grandTotal = Math.round((subtotal + gstAmt) * 100) / 100;
+      const paid = Math.min(Number(document.getElementById('pur-paid').value), grandTotal);
+      const balance = Math.max(0, grandTotal - paid);
+      const today = getISTTodayISO();
+      const purchaseId = generateId('PUR');
+
+      // Weighted Average Costing Update
+      const oldStock = Math.max(0, Number(product.stock));
+      const oldCost = Number(product.purchasePrice);
+      const newAvgCost = (oldStock + qty) > 0 ? ((oldStock * oldCost) + (qty * unitCost)) / (oldStock + qty) : unitCost;
+      product.purchasePrice = Math.round(newAvgCost * 100) / 100;
+      product.stock = oldStock + qty;
+
+      const purchaseObj = {
+        purchaseId,
+        date: today,
+        supplierId: supplier.supplierId,
+        supplierName: supplier.name,
+        supplierInvoiceNo: document.getElementById('pur-inv-no').value.trim(),
+        subtotal,
+        gstAmount: gstAmt,
+        grandTotal,
+        amountPaid: paid,
+        balanceDue: balance,
+        paymentMethod: document.getElementById('pur-method').value,
+        status: balance > 0 ? 'Pending Balance' : 'Paid'
+      };
+      db.Purchases.unshift(purchaseObj);
+
+      const purchaseItemObj = {
+        id: generateId('PI'),
+        purchaseId,
+        date: today,
+        productId: product.productId,
+        productName: product.name,
+        qty,
+        purchasePrice: unitCost,
+        gstPercent: gstPct,
+        total: grandTotal
+      };
+      db.PurchaseItems.push(purchaseItemObj);
+
+      const stockMovementObj = {
+        movementId: generateId('STK'),
+        date: today,
+        productId: product.productId,
+        productName: product.name,
+        type: 'Purchase In',
+        qtyChange: qty,
+        balanceAfter: product.stock,
+        reference: purchaseId,
+        user: AppState.session.username
+      };
+      db.StockMovements.unshift(stockMovementObj);
+
+      supplier.totalPurchases = Number(supplier.totalPurchases || 0) + grandTotal;
+      supplier.amountPaid = Number(supplier.amountPaid || 0) + paid;
+      supplier.outstanding = Number(supplier.outstanding || 0) + balance;
+
+      let paymentObj = null;
+      if (paid > 0) {
+        paymentObj = {
+          paymentId: generateId('PAY'),
+          date: today,
+          type: 'Supplier Payment',
+          partyId: supplier.supplierId,
+          partyName: supplier.name,
+          referenceId: purchaseId,
+          amount: paid,
+          method: document.getElementById('pur-method').value,
+          notes: `Purchase ${purchaseId}`
+        };
+        db.Payments.unshift(paymentObj);
+      }
+
+      saveDatabase();
+      logAudit('PURCHASE_RECORDED', `${purchaseId} from ${supplier.name} (${formatCurrency(grandTotal)})`);
+      await callAppsScriptAPI('CREATE_PURCHASE', {
+        purchase: purchaseObj,
+        item: purchaseItemObj,
+        product,
+        movement: stockMovementObj,
+        supplier,
+        payment: paymentObj
+      });
+      renderPurchasesModule(document.getElementById('module-container'));
+      showToast('Purchase recorded & stock updated!', 'success');
+    }
+
+    // ==================== 10. CUSTOMER MANAGEMENT ====================
+    function renderCustomersModule(container) {
+      const db = AppState.db;
+      container.innerHTML = `
+        <div class="panel-card p-3 mb-4">
+          <h6 class="fw-bold mb-3">Add New Customer</h6>
+          <form class="row g-2" onsubmit="addCustomer(event)">
+            <div class="col-12 col-md-3"><input type="text" id="cust-name" class="form-control" placeholder="Customer Name *" required /></div>
+            <div class="col-6 col-md-2"><input type="tel" id="cust-mobile" class="form-control" placeholder="Mobile Number *" required /></div>
+            <div class="col-6 col-md-2"><input type="email" id="cust-email" class="form-control" placeholder="Email" /></div>
+            <div class="col-6 col-md-2"><input type="text" id="cust-gstin" class="form-control" placeholder="GSTIN (Optional)" /></div>
+            <div class="col-6 col-md-3 d-flex gap-2">
+              <input type="text" id="cust-address" class="form-control" placeholder="Address" />
+              <button type="submit" class="btn btn-primary fw-semibold px-3">Add</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel-card p-2 p-sm-3">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 table-mobile-cards">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Customer</th>
+                  <th>Mobile</th>
+                  <th>GSTIN</th>
+                  <th class="text-end">Total Purchases</th>
+                  <th class="text-end">Amount Paid</th>
+                  <th class="text-end">Outstanding</th>
+                  <th class="text-end">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${db.Customers.map(c => `
+                  <tr>
+                    <td data-label="ID" class="font-mono small">${c.customerId}</td>
+                    <td data-label="Customer" class="fw-semibold">${c.name}</td>
+                    <td data-label="Mobile">${c.mobile || '-'}</td>
+                    <td data-label="GSTIN" class="font-mono small">${c.gstin || '-'}</td>
+                    <td data-label="Total Purchases" class="text-end">${formatCurrency(c.totalPurchases)}</td>
+                    <td data-label="Amount Paid" class="text-end text-success">${formatCurrency(c.amountPaid)}</td>
+                    <td data-label="Outstanding" class="text-end fw-bold ${Number(c.outstanding) > 0 ? 'text-danger' : 'text-muted'}">${formatCurrency(c.outstanding)}</td>
+                    <td data-label="Actions" class="text-end text-nowrap">
+                      <button class="btn btn-sm btn-outline-primary" onclick="generatePartyStatement('Customer', '${c.customerId}')">Statement PDF</button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    async function addCustomer(e) {
+      e.preventDefault();
+      const newCust = {
+        customerId: generateId('CUST'),
+        name: document.getElementById('cust-name').value.trim(),
+        mobile: document.getElementById('cust-mobile').value.trim(),
+        email: document.getElementById('cust-email').value.trim(),
+        gstin: document.getElementById('cust-gstin').value.trim(),
+        address: document.getElementById('cust-address').value.trim(),
+        totalPurchases: 0,
+        amountPaid: 0,
+        outstanding: 0
+      };
+      AppState.db.Customers.push(newCust);
+      saveDatabase();
+      await callAppsScriptAPI('SAVE_CUSTOMER', newCust);
+      renderCustomersModule(document.getElementById('module-container'));
+      showToast('Customer added.', 'success');
+    }
+
+    // ==================== 11. SUPPLIER MANAGEMENT ====================
+    function renderSuppliersModule(container) {
+      const db = AppState.db;
+      container.innerHTML = `
+        <div class="panel-card p-3 mb-4">
+          <h6 class="fw-bold mb-3">Add New Supplier</h6>
+          <form class="row g-2" onsubmit="addSupplier(event)">
+            <div class="col-12 col-md-3"><input type="text" id="sup-name" class="form-control" placeholder="Supplier Name *" required /></div>
+            <div class="col-6 col-md-2"><input type="tel" id="sup-contact" class="form-control" placeholder="Contact Number *" required /></div>
+            <div class="col-6 col-md-2"><input type="email" id="sup-email" class="form-control" placeholder="Email" /></div>
+            <div class="col-6 col-md-2"><input type="text" id="sup-gstin" class="form-control" placeholder="Supplier GSTIN" /></div>
+            <div class="col-6 col-md-3 d-flex gap-2">
+              <input type="text" id="sup-address" class="form-control" placeholder="City / Address" />
+              <button type="submit" class="btn btn-primary fw-semibold px-3">Add</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel-card p-2 p-sm-3">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 table-mobile-cards">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Supplier</th>
+                  <th>Contact</th>
+                  <th>GSTIN</th>
+                  <th class="text-end">Total Purchases</th>
+                  <th class="text-end">Paid</th>
+                  <th class="text-end">Outstanding</th>
+                  <th class="text-end">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${db.Suppliers.map(s => `
+                  <tr>
+                    <td data-label="ID" class="font-mono small">${s.supplierId}</td>
+                    <td data-label="Supplier" class="fw-semibold">${s.name}</td>
+                    <td data-label="Contact">${s.contact}</td>
+                    <td data-label="GSTIN" class="font-mono small">${s.gstin || '-'}</td>
+                    <td data-label="Total Purchases" class="text-end">${formatCurrency(s.totalPurchases)}</td>
+                    <td data-label="Paid" class="text-end text-success">${formatCurrency(s.amountPaid)}</td>
+                    <td data-label="Outstanding" class="text-end fw-bold ${Number(s.outstanding) > 0 ? 'text-danger' : 'text-muted'}">${formatCurrency(s.outstanding)}</td>
+                    <td data-label="Actions" class="text-end">
+                      <button class="btn btn-sm btn-outline-primary" onclick="generatePartyStatement('Supplier', '${s.supplierId}')">Statement PDF</button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    async function addSupplier(e) {
+      e.preventDefault();
+      const newSup = {
+        supplierId: generateId('SUP'),
+        name: document.getElementById('sup-name').value.trim(),
+        contact: document.getElementById('sup-contact').value.trim(),
+        email: document.getElementById('sup-email').value.trim(),
+        gstin: document.getElementById('sup-gstin').value.trim(),
+        address: document.getElementById('sup-address').value.trim(),
+        totalPurchases: 0,
+        amountPaid: 0,
+        outstanding: 0
+      };
+      AppState.db.Suppliers.push(newSup);
+      saveDatabase();
+      await callAppsScriptAPI('SAVE_SUPPLIER', newSup);
+      renderSuppliersModule(document.getElementById('module-container'));
+      showToast('Supplier added.', 'success');
+    }
+
+    function generatePartyStatement(type, partyId) {
+      const db = AppState.db;
+      const party = type === 'Customer'
+        ? db.Customers.find(c => c.customerId === partyId)
+        : db.Suppliers.find(s => s.supplierId === partyId);
+      if (!party) return;
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      doc.setFontSize(15);
+      doc.text(`${db.Settings.businessName} — ${type} Account Statement`, 14, 18);
+      doc.setFontSize(10);
+      doc.text(`${type}: ${party.name} (${partyId})`, 14, 26);
+      doc.text(`Total Business: Rs. ${Number(party.totalPurchases).toFixed(2)} | Paid: Rs. ${Number(party.amountPaid).toFixed(2)} | Outstanding: Rs. ${Number(party.outstanding).toFixed(2)}`, 14, 32);
+
+      const txns = type === 'Customer'
+        ? db.Sales.filter(s => s.customerId === partyId).map(s => [formatDisplayDate(s.date), s.invoiceId, 'Invoice', Number(s.grandTotal).toFixed(2), Number(s.amountPaid).toFixed(2), Number(s.balanceDue).toFixed(2)])
+        : db.Purchases.filter(p => p.supplierId === partyId).map(p => [formatDisplayDate(p.date), p.purchaseId, 'Purchase', Number(p.grandTotal).toFixed(2), Number(p.amountPaid).toFixed(2), Number(p.balanceDue).toFixed(2)]);
+
+      doc.autoTable({
+        startY: 38,
+        head: [['Date', 'Reference', 'Type', 'Total', 'Paid', 'Balance']],
+        body: txns
+      });
+      doc.save(`${type}_Statement_${party.name}.pdf`);
+      showToast(`${type} statement downloaded.`, 'success');
+    }
+
+    // ==================== 15. PAYMENT MANAGEMENT ====================
+    function renderPaymentsModule(container) {
+      const db = AppState.db;
+      const filtered = db.Payments.filter(p => isDateInRange(p.date));
+
+      container.innerHTML = `
+        <div class="panel-card p-3 mb-4">
+          <h6 class="fw-bold mb-3">Record Customer Receipt or Supplier Payment</h6>
+          <form class="row g-2 align-items-end" onsubmit="recordManualPayment(event)">
+            <div class="col-6 col-md-2">
+              <label class="form-label small fw-semibold">Transaction Type</label>
+              <select id="pay-type" class="form-select" onchange="populatePaymentParties()">
+                <option value="Customer Receipt">Customer Receipt</option>
+                <option value="Supplier Payment">Supplier Payment</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small fw-semibold">Select Party</label>
+              <select id="pay-party" class="form-select" required></select>
+            </div>
+            <div class="col-6 col-md-2">
+              <label class="form-label small fw-semibold">Amount (₹)</label>
+              <input type="number" step="0.01" min="1" id="pay-amount" class="form-control" required />
+            </div>
+            <div class="col-6 col-md-2">
+              <label class="form-label small fw-semibold">Method</label>
+              <select id="pay-method" class="form-select">
+                <option value="Cash">Cash</option>
+                <option value="UPI">UPI</option>
+                <option value="Bank Transfer">Bank Transfer</option>
+                <option value="Card">Card</option>
+              </select>
+            </div>
+            <div class="col-12 col-md-3 d-flex gap-2">
+              <input type="text" id="pay-notes" class="form-control" placeholder="Notes / Ref #" />
+              <button type="submit" class="btn btn-primary fw-semibold px-3">Record</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel-card p-2 p-sm-3">
+          <h6 class="fw-bold mb-3">Payment Ledger</h6>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 table-mobile-cards">
+              <thead>
+                <tr>
+                  <th>Payment ID</th>
+                  <th>Date</th>
+                  <th>Type</th>
+                  <th>Party</th>
+                  <th>Reference</th>
+                  <th>Method</th>
+                  <th class="text-end">Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filtered.map(p => `
+                  <tr>
+                    <td data-label="Payment ID" class="font-mono small">${p.paymentId}</td>
+                    <td data-label="Date">${formatDisplayDate(p.date)}</td>
+                    <td data-label="Type"><span class="badge ${p.type.includes('Customer') ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning'}">${p.type}</span></td>
+                    <td data-label="Party" class="fw-semibold">${p.partyName}</td>
+                    <td data-label="Reference" class="font-mono small">${p.referenceId || '-'}</td>
+                    <td data-label="Method">${p.method}</td>
+                    <td data-label="Amount" class="text-end fw-bold">${formatCurrency(p.amount)}</td>
+                  </tr>
+                `).join('') || '<tr><td colspan="7" class="text-center text-muted py-4">No payment records in selected range.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+      populatePaymentParties();
+    }
+
+    function populatePaymentParties() {
+      const type = document.getElementById('pay-type')?.value;
+      const sel = document.getElementById('pay-party');
+      if (!sel) return;
+      if (type === 'Customer Receipt') {
+        sel.innerHTML = AppState.db.Customers.map(c => `<option value="${c.customerId}">${c.name} (Due: ₹${Number(c.outstanding).toFixed(2)})</option>`).join('');
+      } else {
+        sel.innerHTML = AppState.db.Suppliers.map(s => `<option value="${s.supplierId}">${s.name} (Due: ₹${Number(s.outstanding).toFixed(2)})</option>`).join('');
+      }
+    }
+
+    async function recordManualPayment(e) {
+      e.preventDefault();
+      const db = AppState.db;
+      const type = document.getElementById('pay-type').value;
+      const partyId = document.getElementById('pay-party').value;
+      const amount = Number(document.getElementById('pay-amount').value);
+      const method = document.getElementById('pay-method').value;
+      const notes = document.getElementById('pay-notes').value.trim();
+
+      let partyName = '';
+      let updatedParty = null;
+      let partyType = '';
+      if (type === 'Customer Receipt') {
+        const cust = db.Customers.find(c => c.customerId === partyId);
+        if (cust) {
+          partyName = cust.name;
+          cust.amountPaid = Number(cust.amountPaid || 0) + amount;
+          cust.outstanding = Math.max(0, Number(cust.outstanding || 0) - amount);
+          updatedParty = cust;
+          partyType = 'Customer';
+        }
+      } else {
+        const sup = db.Suppliers.find(s => s.supplierId === partyId);
+        if (sup) {
+          partyName = sup.name;
+          sup.amountPaid = Number(sup.amountPaid || 0) + amount;
+          sup.outstanding = Math.max(0, Number(sup.outstanding || 0) - amount);
+          updatedParty = sup;
+          partyType = 'Supplier';
+        }
+      }
+
+      const paymentObj = {
+        paymentId: generateId('PAY'),
+        date: getISTTodayISO(),
+        type,
+        partyId,
+        partyName,
+        referenceId: notes || 'SETTLEMENT',
+        amount,
+        method,
+        notes
+      };
+      db.Payments.unshift(paymentObj);
+      saveDatabase();
+      logAudit('PAYMENT_RECORDED', `${type}: ${partyName} (${formatCurrency(amount)})`);
+      await callAppsScriptAPI('RECORD_PAYMENT', { partyType, party: updatedParty, payment: paymentObj });
+      renderPaymentsModule(document.getElementById('module-container'));
+      showToast('Payment recorded & balance updated.', 'success');
+    }
+
+    // ==================== 14. RETURN AND REFUND MANAGEMENT ====================
+    function renderReturnsModule(container) {
+      const db = AppState.db;
+      container.innerHTML = `
+        <div class="panel-card p-3 mb-4">
+          <h6 class="fw-bold mb-3"><i class="bi bi-arrow-return-left me-1 text-danger"></i>Process Customer Return / Refund (Audit-Linked)</h6>
+          <div class="row g-2 align-items-end mb-3">
+            <div class="col-12 col-md-4">
+              <label class="form-label small fw-semibold">Select Original Invoice *</label>
+              <select id="ret-invoice-select" class="form-select" onchange="loadReturnInvoiceItems(this.value)">
+                <option value="">-- Choose Invoice --</option>
+                ${db.Sales.map(s => `<option value="${s.invoiceId}">${s.invoiceId} — ${s.customerName} (${formatDisplayDate(s.date)})</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div id="ret-invoice-items-area"></div>
+        </div>
+
+        <div class="panel-card p-3">
+          <h6 class="fw-bold mb-3">Return & Refund Audit History</h6>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>Return ID</th>
+                  <th>Date</th>
+                  <th>Original Invoice</th>
+                  <th>Customer</th>
+                  <th>Condition / Restock</th>
+                  <th>Reason</th>
+                  <th class="text-end">Refund Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${db.Returns.filter(r => isDateInRange(r.date)).map(r => `
+                  <tr>
+                    <td class="font-mono small">${r.returnId}</td>
+                    <td>${formatDisplayDate(r.date)}</td>
+                    <td class="font-mono small">${r.invoiceId}</td>
+                    <td>${r.customerName}</td>
+                    <td><span class="badge ${r.restock ? 'bg-success' : 'bg-warning text-dark'}">${r.restock ? 'Restocked to Inventory' : 'Marked Damaged'}</span></td>
+                    <td class="small">${r.reason}</td>
+                    <td class="text-end fw-bold text-danger">${formatCurrency(r.refundAmount)}</td>
+                  </tr>
+                `).join('') || '<tr><td colspan="7" class="text-center text-muted py-4">No returns recorded in selected period.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function loadReturnInvoiceItems(invoiceId) {
+      const area = document.getElementById('ret-invoice-items-area');
+      if (!invoiceId) { area.innerHTML = ''; return; }
+      const items = AppState.db.SaleItems.filter(i => i.invoiceId === invoiceId);
+      area.innerHTML = `
+        <form onsubmit="submitProductReturn(event, '${invoiceId}')">
+          <div class="row g-2 align-items-end">
+            <div class="col-12 col-md-3">
+              <label class="form-label small fw-semibold">Product to Return</label>
+              <select id="ret-product-id" class="form-select" required>
+                ${items.map(i => `<option value="${i.productId}" data-max="${i.qty}" data-rate="${i.total / i.qty}">${i.productName} (Sold Qty: ${i.qty})</option>`).join('')}
+              </select>
+            </div>
+            <div class="col-6 col-md-2">
+              <label class="form-label small fw-semibold">Return Qty</label>
+              <input type="number" min="1" id="ret-qty" class="form-control" value="1" required />
+            </div>
+            <div class="col-6 col-md-2">
+              <label class="form-label small fw-semibold">Item Condition</label>
+              <select id="ret-restock" class="form-select">
+                <option value="true">Good (Restock)</option>
+                <option value="false">Damaged (Do Not Restock)</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-2">
+              <label class="form-label small fw-semibold">Refund Mode</label>
+              <select id="ret-method" class="form-select">
+                <option value="Cash">Cash Refund</option>
+                <option value="UPI">UPI Refund</option>
+                <option value="Credit Note">Adjust Customer Credit</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small fw-semibold">Reason *</label>
+              <input type="text" id="ret-reason" class="form-control" placeholder="Defective / Exchange" required />
+            </div>
+            <div class="col-12 text-end mt-2">
+              <button type="submit" class="btn btn-danger fw-semibold">Confirm Return & Refund</button>
+            </div>
+          </div>
+        </form>
+      `;
+    }
+
+    async function submitProductReturn(e, invoiceId) {
+      e.preventDefault();
+      const db = AppState.db;
+      const inv = db.Sales.find(s => s.invoiceId === invoiceId);
+      const sel = document.getElementById('ret-product-id');
+      const opt = sel.options[sel.selectedIndex];
+      const productId = sel.value;
+      const maxQty = Number(opt.dataset.max);
+      const unitRefund = Number(opt.dataset.rate);
+      const qty = parseInt(document.getElementById('ret-qty').value, 10);
+
+      if (qty > maxQty) {
+        showToast(`Cannot return more than sold quantity (${maxQty}).`, 'danger');
+        return;
+      }
+
+      const restock = document.getElementById('ret-restock').value === 'true';
+      const refundMethod = document.getElementById('ret-method').value;
+      const reason = document.getElementById('ret-reason').value.trim();
+      const refundAmount = Math.round(unitRefund * qty * 100) / 100;
+      const returnId = generateId('RET');
+      const today = getISTTodayISO();
+
+      const returnRecord = {
+        returnId,
+        date: today,
+        invoiceId,
+        customerId: inv.customerId,
+        customerName: inv.customerName,
+        refundAmount,
+        refundMethod,
+        restock,
+        reason
+      };
+      db.Returns.unshift(returnRecord);
+
+      const returnItem = {
+        id: generateId('RI'),
+        returnId,
+        invoiceId,
+        productId,
+        productName: opt.text.split(' (Sold')[0],
+        qty,
+        refundAmount
+      };
+      db.ReturnItems.push(returnItem);
+
+      const prod = db.Products.find(p => p.productId === productId);
+      let stockMovement = null;
+      if (prod && restock) {
+        prod.stock = Number(prod.stock) + qty;
+        stockMovement = {
+          movementId: generateId('STK'),
+          date: today,
+          productId: prod.productId,
+          productName: prod.name,
+          type: 'Customer Return (+)',
+          qtyChange: qty,
+          balanceAfter: prod.stock,
+          reference: returnId,
+          user: AppState.session.username
+        };
+        db.StockMovements.unshift(stockMovement);
+      }
+
+      const cust = db.Customers.find(c => c.customerId === inv.customerId);
+      if (cust && refundMethod === 'Credit Note') {
+        cust.outstanding = Math.max(0, Number(cust.outstanding || 0) - refundAmount);
+      }
+
+      const paymentRecord = {
+        paymentId: generateId('PAY'),
+        date: today,
+        type: 'Customer Refund',
+        partyId: inv.customerId,
+        partyName: inv.customerName,
+        referenceId: returnId,
+        amount: -refundAmount,
+        method: refundMethod,
+        notes: `Return against ${invoiceId}`
+      };
+      db.Payments.unshift(paymentRecord);
+
+      saveDatabase();
+      logAudit('RETURN_PROCESSED', `${returnId} against ${invoiceId} (${formatCurrency(refundAmount)})`);
+      await callAppsScriptAPI('PROCESS_RETURN', {
+        returnRecord,
+        returnItem,
+        product: restock ? prod : null,
+        movement: stockMovement,
+        customer: cust,
+        payment: paymentRecord
+      });
+      renderReturnsModule(document.getElementById('module-container'));
+      showToast(`Return ${returnId} processed. Original invoice preserved for audit.`, 'success');
+    }
+
+    // ==================== 12. EXPENSE MANAGEMENT ====================
+    function renderExpensesModule(container) {
+      const db = AppState.db;
+      const categories = ['Shop Rent', 'Electricity', 'Employee Salary', 'Transportation', 'Maintenance', 'Internet', 'Packaging', 'Marketing', 'Other Expenses'];
+      const filtered = db.Expenses.filter(e => isDateInRange(e.date));
+      const totalExp = filtered.reduce((a, b) => a + Number(b.amount), 0);
+
+      container.innerHTML = `
+        <div class="panel-card p-3 mb-4">
+          <h6 class="fw-bold mb-3">Record Operating Expense</h6>
+          <form class="row g-2 align-items-end" onsubmit="addExpense(event)">
+            <div class="col-6 col-md-2">
+              <label class="form-label small fw-semibold">Date</label>
+              <input type="date" id="exp-date" class="form-control" value="${getISTTodayISO()}" required />
+            </div>
+            <div class="col-6 col-md-2">
+              <label class="form-label small fw-semibold">Category</label>
+              <select id="exp-category" class="form-select">
+                ${categories.map(c => `<option value="${c}">${c}</option>`).join('')}
+              </select>
+            </div>
+            <div class="col-12 col-md-3">
+              <label class="form-label small fw-semibold">Description *</label>
+              <input type="text" id="exp-desc" class="form-control" placeholder="e.g., Monthly EB Bill" required />
+            </div>
+            <div class="col-6 col-md-2">
+              <label class="form-label small fw-semibold">Amount (₹) *</label>
+              <input type="number" step="0.01" min="1" id="exp-amount" class="form-control" required />
+            </div>
+            <div class="col-6 col-md-3 d-flex gap-2">
+              <select id="exp-method" class="form-select">
+                <option value="Cash">Cash</option>
+                <option value="UPI">UPI</option>
+                <option value="Bank Transfer">Bank</option>
+              </select>
+              <button type="submit" class="btn btn-primary fw-semibold px-3">Add</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel-card p-2 p-sm-3">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6 class="fw-bold mb-0">Expense Register</h6>
+            <span class="badge bg-danger-subtle text-danger fs-6">Total: ${formatCurrency(totalExp)}</span>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 table-mobile-cards">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Category</th>
+                  <th>Description</th>
+                  <th>Payment Mode</th>
+                  <th class="text-end">Amount</th>
+                  <th class="text-end">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filtered.map(e => `
+                  <tr>
+                    <td data-label="Date">${formatDisplayDate(e.date)}</td>
+                    <td data-label="Category"><span class="badge bg-light text-dark border">${e.category}</span></td>
+                    <td data-label="Description">${e.description}</td>
+                    <td data-label="Payment Mode">${e.paymentMethod}</td>
+                    <td data-label="Amount" class="text-end fw-bold text-danger">${formatCurrency(e.amount)}</td>
+                    <td data-label="Action" class="text-end">
+                      <button class="btn btn-sm btn-outline-danger" onclick="deleteExpense('${e.expenseId}')"><i class="bi bi-trash"></i></button>
+                    </td>
+                  </tr>
+                `).join('') || '<tr><td colspan="6" class="text-center text-muted py-4">No expenses in selected range.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    async function addExpense(e) {
+      e.preventDefault();
+      const expenseObj = {
+        expenseId: generateId('EXP'),
+        date: document.getElementById('exp-date').value,
+        category: document.getElementById('exp-category').value,
+        description: document.getElementById('exp-desc').value.trim(),
+        amount: Number(document.getElementById('exp-amount').value),
+        paymentMethod: document.getElementById('exp-method').value,
+        receiptRef: '',
+        createdBy: AppState.session.username
+      };
+      AppState.db.Expenses.unshift(expenseObj);
+      saveDatabase();
+      await callAppsScriptAPI('SAVE_EXPENSE', expenseObj);
+      renderExpensesModule(document.getElementById('module-container'));
+      showToast('Expense added.', 'success');
+    }
+
+    async function deleteExpense(id) {
+      if (!confirm('Delete this expense entry?')) return;
+      AppState.db.Expenses = AppState.db.Expenses.filter(e => e.expenseId !== id);
+      saveDatabase();
+      await callAppsScriptAPI('DELETE_EXPENSE', { expenseId: id });
+      renderExpensesModule(document.getElementById('module-container'));
+      showToast('Expense deleted.', 'info');
+    }
+
+    // ==================== 16. DAILY CASH CLOSING ====================
+    function renderCashClosingModule(container) {
+      const db = AppState.db;
+      const today = getISTTodayISO();
+
+      const todayCashSales = db.Sales.filter(s => s.date === today).reduce((acc, s) => {
+        if (s.paymentMethod === 'Cash') return acc + Number(s.amountPaid);
+        if (s.paymentMethod === 'Split Payment' && s.paymentDetails) return acc + Number(s.paymentDetails.cash || 0);
+        return acc;
+      }, 0);
+      const todayCashExpenses = db.Expenses.filter(e => e.date === today && e.paymentMethod === 'Cash').reduce((a, b) => a + Number(b.amount), 0);
+      const todayCashRefunds = db.Returns.filter(r => r.date === today && r.refundMethod === 'Cash').reduce((a, b) => a + Number(b.refundAmount), 0);
+
+      container.innerHTML = `
+        <div class="panel-card p-3 mb-4">
+          <h6 class="fw-bold mb-3"><i class="bi bi-safe me-1 text-primary"></i>End-of-Day Cash Drawer Reconciliation (${formatDisplayDate(today)})</h6>
+          <form class="row g-3" onsubmit="submitCashClosing(event)">
+            <div class="col-6 col-md-3">
+              <label class="form-label small fw-semibold">Opening Cash (₹)</label>
+              <input type="number" step="0.01" id="cc-opening" class="form-control" value="2000" oninput="recalcExpectedCash()" required />
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small fw-semibold">Cash Sales (+)</label>
+              <input type="number" step="0.01" id="cc-sales" class="form-control bg-light" value="${todayCashSales.toFixed(2)}" readonly />
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small fw-semibold">Cash Expenses (-)</label>
+              <input type="number" step="0.01" id="cc-expenses" class="form-control bg-light" value="${todayCashExpenses.toFixed(2)}" readonly />
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small fw-semibold">Cash Refunds (-)</label>
+              <input type="number" step="0.01" id="cc-refunds" class="form-control bg-light" value="${todayCashRefunds.toFixed(2)}" readonly />
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small fw-semibold">Other Cash Receipts (+)</label>
+              <input type="number" step="0.01" id="cc-other" class="form-control" value="0" oninput="recalcExpectedCash()" />
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small fw-semibold">Expected Closing Cash</label>
+              <input type="number" step="0.01" id="cc-expected" class="form-control fw-bold text-primary bg-light" readonly />
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small fw-semibold">Actual Physical Cash (₹) *</label>
+              <input type="number" step="0.01" id="cc-actual" class="form-control fw-bold" oninput="recalcExpectedCash()" required />
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small fw-semibold">Cash Difference</label>
+              <input type="text" id="cc-diff" class="form-control fw-bold bg-light" readonly />
+            </div>
+            <div class="col-12 col-md-9">
+              <input type="text" id="cc-remarks" class="form-control" placeholder="Closing remarks / denomination notes..." />
+            </div>
+            <div class="col-12 col-md-3">
+              <button type="submit" class="btn btn-success w-100 fw-semibold">Finalize Daily Closing</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel-card p-3">
+          <h6 class="fw-bold mb-3">Historical Daily Cash Closing Register</h6>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th class="text-end">Opening</th>
+                  <th class="text-end">Cash Sales</th>
+                  <th class="text-end">Expected</th>
+                  <th class="text-end">Actual</th>
+                  <th class="text-end">Difference</th>
+                  <th>Closed By</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${db.CashClosing.map(c => `
+                  <tr>
+                    <td>${formatDisplayDate(c.date)}</td>
+                    <td class="text-end">${formatCurrency(c.openingCash)}</td>
+                    <td class="text-end">${formatCurrency(c.cashSales)}</td>
+                    <td class="text-end fw-semibold">${formatCurrency(c.expectedCash)}</td>
+                    <td class="text-end fw-bold">${formatCurrency(c.actualCash)}</td>
+                    <td class="text-end fw-bold ${Number(c.difference) === 0 ? 'text-success' : 'text-danger'}">${formatCurrency(c.difference)}</td>
+                    <td class="small">${c.closedBy}</td>
+                  </tr>
+                `).join('') || '<tr><td colspan="7" class="text-center text-muted py-4">No daily cash closings recorded yet.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+      recalcExpectedCash();
+    }
+
+    function recalcExpectedCash() {
+      const open = Number(document.getElementById('cc-opening')?.value || 0);
+      const sales = Number(document.getElementById('cc-sales')?.value || 0);
+      const exp = Number(document.getElementById('cc-expenses')?.value || 0);
+      const ref = Number(document.getElementById('cc-refunds')?.value || 0);
+      const other = Number(document.getElementById('cc-other')?.value || 0);
+      const expected = open + sales - exp - ref + other;
+      const expEl = document.getElementById('cc-expected');
+      if (expEl) expEl.value = expected.toFixed(2);
+
+      const actualVal = document.getElementById('cc-actual')?.value;
+      const diffEl = document.getElementById('cc-diff');
+      if (diffEl && actualVal !== '') {
+        const diff = Number(actualVal) - expected;
+        diffEl.value = formatCurrency(diff);
+        diffEl.className = `form-control fw-bold bg-light ${diff === 0 ? 'text-success' : 'text-danger'}`;
+      }
+    }
+
+    async function submitCashClosing(e) {
+      e.preventDefault();
+      const expected = Number(document.getElementById('cc-expected').value);
+      const actual = Number(document.getElementById('cc-actual').value);
+      const closingObj = {
+        closingId: generateId('CC'),
+        date: getISTTodayISO(),
+        openingCash: Number(document.getElementById('cc-opening').value),
+        cashSales: Number(document.getElementById('cc-sales').value),
+        cashExpenses: Number(document.getElementById('cc-expenses').value),
+        cashRefunds: Number(document.getElementById('cc-refunds').value),
+        otherCashReceipts: Number(document.getElementById('cc-other').value),
+        expectedCash: expected,
+        actualCash: actual,
+        difference: Math.round((actual - expected) * 100) / 100,
+        remarks: document.getElementById('cc-remarks').value.trim(),
+        status: 'Finalized',
+        closedBy: AppState.session.username
+      };
+      AppState.db.CashClosing.unshift(closingObj);
+      saveDatabase();
+      logAudit('CASH_CLOSING', `Daily cash closed for ${closingObj.date}`);
+      await callAppsScriptAPI('SAVE_CASH_CLOSING', closingObj);
+      renderCashClosingModule(document.getElementById('module-container'));
+      showToast('Daily cash closing finalized.', 'success');
+    }
+
+    // ==================== 17. GST MANAGEMENT & COMPLIANCE ====================
+    function renderGSTModule(container) {
+      const db = AppState.db;
+      const rangeSales = db.Sales.filter(s => isDateInRange(s.date));
+      const rangePurchases = db.Purchases.filter(p => isDateInRange(p.date));
+      const rangeItems = db.SaleItems.filter(i => isDateInRange(i.date));
+
+      const outputCGST = rangeSales.reduce((a, b) => a + Number(b.cgst || 0), 0);
+      const outputSGST = rangeSales.reduce((a, b) => a + Number(b.sgst || 0), 0);
+      const inputGST = rangePurchases.reduce((a, b) => a + Number(b.gstAmount || 0), 0);
+      const netGSTPayable = (outputCGST + outputSGST) - inputGST;
+
+      // GST Rate-wise Summary
+      const slabMap = {};
+      rangeItems.forEach(it => {
+        const rate = `${it.gstPercent}%`;
+        if (!slabMap[rate]) slabMap[rate] = { taxable: 0, cgst: 0, sgst: 0, total: 0 };
+        const taxable = Number(it.total) - Number(it.taxAmount);
+        slabMap[rate].taxable += taxable;
+        slabMap[rate].cgst += Number(it.taxAmount) / 2;
+        slabMap[rate].sgst += Number(it.taxAmount) / 2;
+        slabMap[rate].total += Number(it.total);
+      });
+
+      // HSN-wise Summary
+      const hsnMap = {};
+      rangeItems.forEach(it => {
+        const hsn = it.hsn || 'N/A';
+        if (!hsnMap[hsn]) hsnMap[hsn] = { qty: 0, taxable: 0, tax: 0, total: 0 };
+        hsnMap[hsn].qty += Number(it.qty);
+        hsnMap[hsn].taxable += (Number(it.total) - Number(it.taxAmount));
+        hsnMap[hsn].tax += Number(it.taxAmount);
+        hsnMap[hsn].total += Number(it.total);
+      });
+
+      container.innerHTML = `
+        <div class="row g-3 mb-4">
+          <div class="col-6 col-md-3"><div class="kpi-card"><div class="small text-muted">Output CGST</div><div class="fw-bold fs-5">${formatCurrency(outputCGST)}</div></div></div>
+          <div class="col-6 col-md-3"><div class="kpi-card"><div class="small text-muted">Output SGST</div><div class="fw-bold fs-5">${formatCurrency(outputSGST)}</div></div></div>
+          <div class="col-6 col-md-3"><div class="kpi-card"><div class="small text-muted">Input Tax Credit (Purchases)</div><div class="fw-bold fs-5 text-success">${formatCurrency(inputGST)}</div></div></div>
+          <div class="col-6 col-md-3"><div class="kpi-card"><div class="small text-muted">Net GST Payable</div><div class="fw-bold fs-5 text-primary">${formatCurrency(netGSTPayable)}</div></div></div>
+        </div>
+
+        <div class="row g-3">
+          <div class="col-12 col-lg-6">
+            <div class="panel-card p-3">
+              <h6 class="fw-bold mb-3">GST Rate-Wise Summary (GSTR-1 Ready)</h6>
+              <div class="table-responsive">
+                <table class="table table-sm table-bordered mb-0">
+                  <thead><tr><th>GST Slab</th><th class="text-end">Taxable</th><th class="text-end">CGST</th><th class="text-end">SGST</th><th class="text-end">Total</th></tr></thead>
+                  <tbody>
+                    ${Object.entries(slabMap).map(([rate, v]) => `
+                      <tr>
+                        <td class="fw-bold">${rate}</td>
+                        <td class="text-end">${formatCurrency(v.taxable)}</td>
+                        <td class="text-end">${formatCurrency(v.cgst)}</td>
+                        <td class="text-end">${formatCurrency(v.sgst)}</td>
+                        <td class="text-end fw-semibold">${formatCurrency(v.total)}</td>
+                      </tr>
+                    `).join('') || '<tr><td colspan="5" class="text-center text-muted">No GST transactions in selected range.</td></tr>'}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12 col-lg-6">
+            <div class="panel-card p-3">
+              <h6 class="fw-bold mb-3">HSN-Wise Sales Summary</h6>
+              <div class="table-responsive">
+                <table class="table table-sm table-bordered mb-0">
+                  <thead><tr><th>HSN Code</th><th class="text-center">Qty</th><th class="text-end">Taxable</th><th class="text-end">GST</th><th class="text-end">Total</th></tr></thead>
+                  <tbody>
+                    ${Object.entries(hsnMap).map(([hsn, v]) => `
+                      <tr>
+                        <td class="font-mono fw-semibold">${hsn}</td>
+                        <td class="text-center">${v.qty}</td>
+                        <td class="text-end">${formatCurrency(v.taxable)}</td>
+                        <td class="text-end">${formatCurrency(v.tax)}</td>
+                        <td class="text-end fw-semibold">${formatCurrency(v.total)}</td>
+                      </tr>
+                    `).join('') || '<tr><td colspan="5" class="text-center text-muted">No HSN records in selected range.</td></tr>'}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // ==================== 20. ALL 24 REPORTS + PDF & EXCEL EXPORTS ====================
+    const REPORT_CATALOG = [
+      { id: 1, title: 'Daily Sales Report', category: 'Sales' },
+      { id: 2, title: 'Weekly Sales Report', category: 'Sales' },
+      { id: 3, title: 'Monthly Sales Report', category: 'Sales' },
+      { id: 4, title: 'Yearly Sales Report', category: 'Sales' },
+      { id: 5, title: 'Custom Date Range Sales Report', category: 'Sales' },
+      { id: 6, title: 'Purchase Report', category: 'Purchases' },
+      { id: 7, title: 'Expense Report', category: 'Finance' },
+      { id: 8, title: 'Profit and Loss Report', category: 'Finance' },
+      { id: 9, title: 'Product Stock Report', category: 'Inventory' },
+      { id: 10, title: 'Low Stock Report', category: 'Inventory' },
+      { id: 11, title: 'Product-wise Sales Report', category: 'Sales' },
+      { id: 12, title: 'Category-wise Sales Report', category: 'Sales' },
+      { id: 13, title: 'Customer-wise Sales Report', category: 'Customers' },
+      { id: 14, title: 'Supplier Payment Report', category: 'Suppliers' },
+      { id: 15, title: 'Customer Outstanding Report', category: 'Customers' },
+      { id: 16, title: 'Supplier Outstanding Report', category: 'Suppliers' },
+      { id: 17, title: 'Inventory Valuation Report', category: 'Inventory' },
+      { id: 18, title: 'Cash Collection Report', category: 'Finance' },
+      { id: 19, title: 'UPI Collection Report', category: 'Finance' },
+      { id: 20, title: 'Daily Cash Closing Report', category: 'Finance' },
+      { id: 21, title: 'GST Compliance Report', category: 'Tax' },
+      { id: 22, title: 'Return and Refund Report', category: 'Sales' },
+      { id: 23, title: 'Product Profitability Report', category: 'Analytics' },
+      { id: 24, title: 'Business Performance Report', category: 'Analytics' }
+    ];
+
+    function buildReportDataset(reportId) {
+      const db = AppState.db;
+      const rangeSales = db.Sales.filter(s => isDateInRange(s.date));
+      const rangeItems = db.SaleItems.filter(i => isDateInRange(i.date));
+      const rangePurchases = db.Purchases.filter(p => isDateInRange(p.date));
+      const rangeExpenses = db.Expenses.filter(e => isDateInRange(e.date));
+
+      switch (reportId) {
+        case 1: case 2: case 3: case 4: case 5:
+          return {
+            headers: ['Invoice #', 'Date', 'Customer', 'Method', 'Taxable (₹)', 'GST (₹)', 'Grand Total (₹)', 'Paid (₹)'],
+            rows: rangeSales.map(s => [s.invoiceId, formatDisplayDate(s.date), s.customerName, s.paymentMethod, Number(s.taxableAmount).toFixed(2), Number(s.cgst + s.sgst).toFixed(2), Number(s.grandTotal).toFixed(2), Number(s.amountPaid).toFixed(2)])
+          };
+        case 6:
+          return {
+            headers: ['Purchase ID', 'Date', 'Supplier', 'Supplier Inv', 'GST (₹)', 'Total (₹)', 'Paid (₹)', 'Balance (₹)'],
+            rows: rangePurchases.map(p => [p.purchaseId, formatDisplayDate(p.date), p.supplierName, p.supplierInvoiceNo, Number(p.gstAmount).toFixed(2), Number(p.grandTotal).toFixed(2), Number(p.amountPaid).toFixed(2), Number(p.balanceDue).toFixed(2)])
+          };
+        case 7:
+          return {
+            headers: ['Expense ID', 'Date', 'Category', 'Description', 'Method', 'Amount (₹)'],
+            rows: rangeExpenses.map(e => [e.expenseId, formatDisplayDate(e.date), e.category, e.description, e.paymentMethod, Number(e.amount).toFixed(2)])
+          };
+        case 8: {
+          const rev = rangeSales.reduce((a, b) => a + Number(b.taxableAmount), 0);
+          const cogs = rangeItems.reduce((a, b) => a + (Number(b.purchasePrice) * Number(b.qty)), 0);
+          const exp = rangeExpenses.reduce((a, b) => a + Number(b.amount), 0);
+          return {
+            headers: ['Metric', 'Amount (₹)'],
+            rows: [
+              ['Net Sales Revenue (Excl. GST)', rev.toFixed(2)],
+              ['Cost of Goods Sold (COGS)', cogs.toFixed(2)],
+              ['Gross Profit', (rev - cogs).toFixed(2)],
+              ['Operating Expenses', exp.toFixed(2)],
+              ['Net Profit', (rev - cogs - exp).toFixed(2)]
+            ]
+          };
+        }
+        case 9:
+          return {
+            headers: ['Product ID', 'Barcode', 'Name', 'Category', 'Stock', 'Min Level', 'Selling Price (₹)'],
+            rows: db.Products.map(p => [p.productId, p.barcode, p.name, p.category, p.stock, p.minStock, Number(p.sellingPrice).toFixed(2)])
+          };
+        case 10:
+          return {
+            headers: ['Product ID', 'Name', 'Category', 'Current Stock', 'Min Stock', 'Shortfall'],
+            rows: db.Products.filter(p => Number(p.stock) <= Number(p.minStock)).map(p => [p.productId, p.name, p.category, p.stock, p.minStock, Math.max(0, Number(p.minStock) - Number(p.stock))])
+          };
+        case 11: {
+          const map = {};
+          rangeItems.forEach(i => {
+            if (!map[i.productName]) map[i.productName] = { qty: 0, total: 0 };
+            map[i.productName].qty += Number(i.qty);
+            map[i.productName].total += Number(i.total);
+          });
+          return {
+            headers: ['Product', 'Units Sold', 'Total Revenue (₹)'],
+            rows: Object.entries(map).map(([k, v]) => [k, v.qty, v.total.toFixed(2)])
+          };
+        }
+        case 12: {
+          const map = {};
+          rangeItems.forEach(i => {
+            if (!map[i.category]) map[i.category] = { qty: 0, total: 0 };
+            map[i.category].qty += Number(i.qty);
+            map[i.category].total += Number(i.total);
+          });
+          return {
+            headers: ['Category', 'Units Sold', 'Total Revenue (₹)'],
+            rows: Object.entries(map).map(([k, v]) => [k, v.qty, v.total.toFixed(2)])
+          };
+        }
+        case 13:
+          return {
+            headers: ['Customer ID', 'Name', 'Mobile', 'Total Purchases (₹)', 'Paid (₹)', 'Outstanding (₹)'],
+            rows: db.Customers.map(c => [c.customerId, c.name, c.mobile || '-', Number(c.totalPurchases).toFixed(2), Number(c.amountPaid).toFixed(2), Number(c.outstanding).toFixed(2)])
+          };
+        case 14:
+          return {
+            headers: ['Payment ID', 'Date', 'Supplier', 'Reference', 'Method', 'Amount (₹)'],
+            rows: db.Payments.filter(p => p.type === 'Supplier Payment' && isDateInRange(p.date)).map(p => [p.paymentId, formatDisplayDate(p.date), p.partyName, p.referenceId, p.method, Number(p.amount).toFixed(2)])
+          };
+        case 15:
+          return {
+            headers: ['Customer ID', 'Name', 'Mobile', 'Outstanding Balance (₹)'],
+            rows: db.Customers.filter(c => Number(c.outstanding) > 0).map(c => [c.customerId, c.name, c.mobile || '-', Number(c.outstanding).toFixed(2)])
+          };
+        case 16:
+          return {
+            headers: ['Supplier ID', 'Name', 'Contact', 'Outstanding Balance (₹)'],
+            rows: db.Suppliers.filter(s => Number(s.outstanding) > 0).map(s => [s.supplierId, s.name, s.contact, Number(s.outstanding).toFixed(2)])
+          };
+        case 17:
+          return {
+            headers: ['Product', 'Stock', 'Avg Cost (₹)', 'Cost Valuation (₹)', 'Selling Price (₹)', 'Retail Valuation (₹)'],
+            rows: db.Products.map(p => [p.name, p.stock, Number(p.purchasePrice).toFixed(2), (p.stock * p.purchasePrice).toFixed(2), Number(p.sellingPrice).toFixed(2), (p.stock * p.sellingPrice).toFixed(2)])
+          };
+        case 18:
+          return {
+            headers: ['Invoice #', 'Date', 'Customer', 'Cash Amount (₹)'],
+            rows: rangeSales.filter(s => s.paymentMethod === 'Cash' || (s.paymentMethod === 'Split Payment' && s.paymentDetails?.cash > 0)).map(s => [
+              s.invoiceId, formatDisplayDate(s.date), s.customerName,
+              (s.paymentMethod === 'Cash' ? Number(s.amountPaid) : Number(s.paymentDetails.cash)).toFixed(2)
+            ])
+          };
+        case 19:
+          return {
+            headers: ['Invoice #', 'Date', 'Customer', 'UPI Amount (₹)'],
+            rows: rangeSales.filter(s => s.paymentMethod === 'UPI' || (s.paymentMethod === 'Split Payment' && s.paymentDetails?.upi > 0)).map(s => [
+              s.invoiceId, formatDisplayDate(s.date), s.customerName,
+              (s.paymentMethod === 'UPI' ? Number(s.amountPaid) : Number(s.paymentDetails.upi)).toFixed(2)
+            ])
+          };
+        case 20:
+          return {
+            headers: ['Date', 'Opening (₹)', 'Cash Sales (₹)', 'Expected (₹)', 'Actual (₹)', 'Difference (₹)', 'Closed By'],
+            rows: db.CashClosing.map(c => [formatDisplayDate(c.date), Number(c.openingCash).toFixed(2), Number(c.cashSales).toFixed(2), Number(c.expectedCash).toFixed(2), Number(c.actualCash).toFixed(2), Number(c.difference).toFixed(2), c.closedBy])
+          };
+        case 21:
+          return {
+            headers: ['Invoice #', 'Date', 'Customer', 'Taxable (₹)', 'CGST (₹)', 'SGST (₹)', 'Total (₹)'],
+            rows: rangeSales.map(s => [s.invoiceId, formatDisplayDate(s.date), s.customerName, Number(s.taxableAmount).toFixed(2), Number(s.cgst).toFixed(2), Number(s.sgst).toFixed(2), Number(s.grandTotal).toFixed(2)])
+          };
+        case 22:
+          return {
+            headers: ['Return ID', 'Date', 'Invoice #', 'Customer', 'Restocked', 'Refund Method', 'Refund Amount (₹)'],
+            rows: db.Returns.filter(r => isDateInRange(r.date)).map(r => [r.returnId, formatDisplayDate(r.date), r.invoiceId, r.customerName, r.restock ? 'Yes' : 'No', r.refundMethod, Number(r.refundAmount).toFixed(2)])
+          };
+        case 23:
+          return {
+            headers: ['Product', 'Cost (₹)', 'Selling (₹)', 'Unit Profit (₹)', 'Margin %'],
+            rows: db.Products.map(p => {
+              const prof = Number(p.sellingPrice) - Number(p.purchasePrice);
+              const margin = p.sellingPrice > 0 ? (prof / p.sellingPrice) * 100 : 0;
+              return [p.name, Number(p.purchasePrice).toFixed(2), Number(p.sellingPrice).toFixed(2), prof.toFixed(2), margin.toFixed(1) + '%'];
+            })
+          };
+        case 24:
+        default:
+          return {
+            headers: ['KPI Indicator', 'Value'],
+            rows: [
+              ['Total Invoices (Period)', rangeSales.length],
+              ['Total Revenue (Period)', formatCurrency(rangeSales.reduce((a, b) => a + Number(b.grandTotal), 0))],
+              ['Total Purchases (Period)', formatCurrency(rangePurchases.reduce((a, b) => a + Number(b.grandTotal), 0))],
+              ['Total Operating Expenses (Period)', formatCurrency(rangeExpenses.reduce((a, b) => a + Number(b.amount), 0))],
+              ['Active SKUs', db.Products.length]
+            ]
+          };
+      }
+    }
+
+    function renderReportsModule(container) {
+      container.innerHTML = `
+        <div class="row g-3">
+          ${REPORT_CATALOG.map(r => `
+            <div class="col-12 col-sm-6 col-lg-4">
+              <div class="kpi-card d-flex flex-column justify-content-between">
+                <div class="mb-3">
+                  <span class="badge bg-primary-subtle text-primary mb-1">${r.category}</span>
+                  <h6 class="fw-bold mb-0">${r.id}. ${r.title}</h6>
+                </div>
+                <div class="d-flex gap-2">
+                  <button class="btn btn-sm btn-outline-primary flex-grow-1" onclick="previewReportModal(${r.id})"><i class="bi bi-eye me-1"></i>Preview</button>
+                  <button class="btn btn-sm btn-outline-danger" onclick="exportSingleReport(${r.id}, 'pdf')" title="Download PDF"><i class="bi bi-file-earmark-pdf"></i></button>
+                  <button class="btn btn-sm btn-outline-success" onclick="exportSingleReport(${r.id}, 'xlsx')" title="Download Excel"><i class="bi bi-file-earmark-excel"></i></button>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function previewReportModal(reportId) {
+      const meta = REPORT_CATALOG.find(r => r.id === reportId);
+      const ds = buildReportDataset(reportId);
+      document.getElementById('report-modal-title').textContent = `${meta.title} (${formatDisplayDate(AppState.dateFilter.start)} to ${formatDisplayDate(AppState.dateFilter.end)})`;
+      document.getElementById('report-modal-body').innerHTML = `
+        <div class="table-responsive">
+          <table class="table table-sm table-bordered table-striped mb-0">
+            <thead><tr>${ds.headers.map(h => `<th>${h}</th>`).join('')}</tr></thead>
+            <tbody>
+              ${ds.rows.map(row => `<tr>${row.map(cell => `<td>${cell}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${ds.headers.length}" class="text-center text-muted py-3">No records found for selected date range.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      `;
+      document.getElementById('btn-report-pdf').onclick = () => exportSingleReport(reportId, 'pdf');
+      document.getElementById('btn-report-xlsx').onclick = () => exportSingleReport(reportId, 'xlsx');
+      new bootstrap.Modal(document.getElementById('reportPreviewModal')).show();
+    }
+
+    function exportSingleReport(reportId, format) {
+      const meta = REPORT_CATALOG.find(r => r.id === reportId);
+      const ds = buildReportDataset(reportId);
+      const s = AppState.db.Settings;
+      const dateSpan = `${formatDisplayDate(AppState.dateFilter.start)} to ${formatDisplayDate(AppState.dateFilter.end)}`;
+
+      if (format === 'pdf') {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: ds.headers.length > 6 ? 'landscape' : 'portrait', format: 'a4' });
+        doc.setFontSize(15);
+        doc.setFont(undefined, 'bold');
+        doc.text(s.businessName, 14, 16);
+        doc.setFontSize(11);
+        doc.text(meta.title, 14, 23);
+        doc.setFontSize(9);
+        doc.setFont(undefined, 'normal');
+        doc.text(`Period: ${dateSpan} | Generated: ${formatDisplayDate(getISTTodayISO())}`, 14, 29);
+
+        doc.autoTable({
+          startY: 34,
+          head: [ds.headers],
+          body: ds.rows.length ? ds.rows : [['No records found for selected period']],
+          theme: 'grid',
+          headStyles: { fillColor: [37, 99, 235] },
+          didDrawPage: (data) => {
+            doc.setFontSize(8);
+            doc.text(`Page ${doc.internal.getNumberOfPages()}`, data.settings.margin.left, doc.internal.pageSize.height - 8);
+          }
+        });
+        doc.save(`${meta.title.replace(/\s+/g, '_')}.pdf`);
+        showToast('PDF report downloaded!', 'success');
+      } else {
+        const wb = XLSX.utils.book_new();
+        const wsData = [
+          [s.businessName],
+          [meta.title],
+          [`Period: ${dateSpan}`],
+          [],
+          ds.headers,
+          ...ds.rows
+        ];
+        const ws = XLSX.utils.aoa_to_sheet(wsData);
+        ws['!cols'] = ds.headers.map(() => ({ wch: 18 }));
+        XLSX.utils.book_append_sheet(wb, ws, meta.title.slice(0, 30));
+        XLSX.writeFile(wb, `${meta.title.replace(/\s+/g, '_')}.xlsx`);
+        showToast('Excel (.xlsx) report downloaded!', 'success');
+      }
+    }
+
+    // ==================== 21, 22 & 23. SETTINGS, BACKUPS & USER ROLES ====================
+    function renderSettingsModule(container) {
+      const db = AppState.db;
+      const s = db.Settings;
+      const empPerms = db.UserPermissions?.Employee || DEFAULT_EMPLOYEE_PERMISSIONS;
+
+      container.innerHTML = `
+        <div class="row g-4">
+          <!-- Business & POS Settings -->
+          <div class="col-12 col-lg-6">
+            <div class="panel-card p-3 p-md-4 h-100">
+              <h6 class="fw-bold mb-3"><i class="bi bi-shop me-1 text-primary"></i>Business & POS Configuration</h6>
+              <form onsubmit="saveAppSettings(event)">
+                <div class="mb-2">
+                  <label class="form-label small fw-semibold">Business Name *</label>
+                  <input type="text" id="set-biz-name" class="form-control" value="${s.businessName}" required />
+                </div>
+                <div class="mb-2">
+                  <label class="form-label small fw-semibold">Address</label>
+                  <input type="text" id="set-address" class="form-control" value="${s.address || ''}" />
+                </div>
+                <div class="row g-2 mb-2">
+                  <div class="col-6">
+                    <label class="form-label small fw-semibold">Mobile Number</label>
+                    <input type="text" id="set-mobile" class="form-control" value="${s.mobile || ''}" />
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small fw-semibold">GSTIN</label>
+                    <input type="text" id="set-gstin" class="form-control font-mono" value="${s.gstin || ''}" />
+                  </div>
+                </div>
+                <div class="row g-2 mb-2">
+                  <div class="col-6">
+                    <label class="form-label small fw-semibold">Invoice Prefix</label>
+                    <input type="text" id="set-inv-prefix" class="form-control font-mono" value="${s.invoicePrefix}" />
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small fw-semibold">Default Thermal Size</label>
+                    <select id="set-thermal" class="form-select">
+                      <option value="80mm" ${s.thermalSize === '80mm' ? 'selected' : ''}>80mm Thermal</option>
+                      <option value="58mm" ${s.thermalSize === '58mm' ? 'selected' : ''}>58mm Thermal</option>
+                      <option value="a4" ${s.thermalSize === 'a4' ? 'selected' : ''}>A4 Standard</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold">Google Apps Script Web App URL</label>
+                  <input type="url" id="set-api-url" class="form-control font-mono" placeholder="https://script.google.com/macros/s/.../exec" value="${AppState.apiUrl}" />
+                  <div class="form-text small">Connects this frontend to your live 19-sheet Google Sheets database.</div>
+                </div>
+                <div class="form-check form-switch mb-2">
+                  <input class="form-check-input" type="checkbox" id="set-gst-inclusive" ${s.gstInclusive ? 'checked' : ''} />
+                  <label class="form-check-label small" for="set-gst-inclusive">Selling prices are GST-Inclusive</label>
+                </div>
+                <div class="form-check form-switch mb-3">
+                  <input class="form-check-input" type="checkbox" id="set-neg-stock" ${s.allowNegativeStock ? 'checked' : ''} />
+                  <label class="form-check-label small" for="set-neg-stock">Allow negative stock billing</label>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 fw-semibold">Save Settings</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Google Drive Automatic & Manual Backup -->
+          <div class="col-12 col-lg-6">
+            <div class="panel-card p-3 p-md-4 mb-4">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0"><i class="bi bi-cloud-arrow-up me-1 text-success"></i>Google Drive Backup & Restore</h6>
+                <button class="btn btn-sm btn-success fw-semibold" onclick="triggerGoogleDriveBackup()">Backup Now</button>
+              </div>
+              <p class="small text-muted mb-2">Last Successful Backup: <strong>${s.lastBackupDate}</strong></p>
+              <div class="d-flex gap-2 mb-3">
+                <button class="btn btn-sm btn-outline-primary" onclick="downloadLocalJSONBackup()"><i class="bi bi-download me-1"></i>Download Snapshot (.json)</button>
+                <label class="btn btn-sm btn-outline-secondary mb-0">
+                  <i class="bi bi-upload me-1"></i>Restore Snapshot
+                  <input type="file" accept=".json" hidden onchange="restoreLocalJSONBackup(event)" />
+                </label>
+              </div>
+              <div class="table-responsive" style="max-height: 160px;">
+                <table class="table table-sm mb-0">
+                  <thead><tr><th>Backup ID</th><th>Timestamp</th><th>Status</th></tr></thead>
+                  <tbody>
+                    ${db.BackupHistory.map(b => `<tr><td class="font-mono small">${b.backupId}</td><td class="small">${b.timestamp}</td><td><span class="badge bg-success">${b.status}</span></td></tr>`).join('') || '<tr><td colspan="3" class="text-muted small text-center">No backups logged yet.</td></tr>'}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- User Accounts Management (Owner & Staff Username/Password Creation) -->
+          <div class="col-12 col-lg-7">
+            <div class="panel-card p-3 p-md-4 h-100">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                  <h6 class="fw-bold mb-0"><i class="bi bi-person-badge me-1 text-primary"></i>User Accounts Management (Owner & Staff)</h6>
+                  <div class="small text-muted">Create login credentials, reset passwords, or activate/deactivate accounts</div>
+                </div>
+                <button class="btn btn-sm btn-primary fw-semibold" onclick="openUserModal()">
+                  <i class="bi bi-person-plus me-1"></i> Add User
+                </button>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                  <thead>
+                    <tr>
+                      <th>Name</th>
+                      <th>Username</th>
+                      <th>Role</th>
+                      <th>Status</th>
+                      <th class="text-end">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${db.Users.map(u => `
+                      <tr>
+                        <td class="fw-semibold">${u.name}</td>
+                        <td class="font-mono small">${u.username}</td>
+                        <td>
+                          <span class="badge ${u.role === 'Owner' ? 'bg-primary' : 'bg-info text-dark'}">${u.role}</span>
+                        </td>
+                        <td>
+                          <span class="badge ${u.active ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-danger-subtle text-danger border border-danger-subtle'}">
+                            ${u.active ? 'Active' : 'Inactive'}
+                          </span>
+                        </td>
+                        <td class="text-end text-nowrap">
+                          <button class="btn btn-sm btn-outline-primary" onclick="openUserModal('${u.userId}')" title="Edit User / Reset Password">
+                            <i class="bi bi-pencil"></i> Edit
+                          </button>
+                          <button class="btn btn-sm ${u.active ? 'btn-outline-warning' : 'btn-outline-success'}" onclick="toggleUserActive('${u.userId}')" title="${u.active ? 'Deactivate' : 'Activate'}">
+                            <i class="bi ${u.active ? 'bi-person-slash' : 'bi-person-check'}"></i>
+                          </button>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Role-Based Access Control (Employee / Staff Permissions) -->
+          <div class="col-12 col-lg-5">
+            <div class="panel-card p-3 p-md-4 h-100">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0"><i class="bi bi-shield-lock me-1 text-primary"></i>Staff Role Permissions</h6>
+                <span class="badge bg-primary-subtle text-primary">RBAC</span>
+              </div>
+              <p class="small text-muted mb-3">Configure which modules <strong>Staff (Employee)</strong> accounts can access. <strong>Owner</strong> accounts always have full access.</p>
+              <div class="row g-2">
+                ${MODULES_META.map(m => `
+                  <div class="col-6">
+                    <div class="form-check form-switch">
+                      <input class="form-check-input" type="checkbox" id="perm-${m.id}" ${empPerms[m.id] ? 'checked' : ''} onchange="updateEmployeePermission('${m.id}', this.checked)" />
+                      <label class="form-check-label small" for="perm-${m.id}">${m.label}</label>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function openUserModal(userId = null) {
+      const form = document.getElementById('user-account-form');
+      form.reset();
+      const passInput = document.getElementById('edit-user-password');
+      const passHint = document.getElementById('edit-user-pass-hint');
+      const passLabel = document.getElementById('edit-user-pass-label');
+
+      if (userId) {
+        const user = AppState.db.Users.find(u => u.userId === userId);
+        if (!user) return;
+        document.getElementById('user-modal-title').textContent = 'Edit User Account';
+        document.getElementById('edit-user-id').value = user.userId;
+        document.getElementById('edit-user-name').value = user.name;
+        document.getElementById('edit-user-username').value = user.username;
+        document.getElementById('edit-user-role').value = user.role;
+        document.getElementById('edit-user-active').checked = Boolean(user.active);
+        passInput.required = false;
+        passLabel.textContent = 'New Password (Optional)';
+        passHint.classList.remove('d-none');
+      } else {
+        document.getElementById('user-modal-title').textContent = 'Create Owner / Staff Account';
+        document.getElementById('edit-user-id').value = '';
+        document.getElementById('edit-user-role').value = 'Employee';
+        document.getElementById('edit-user-active').checked = true;
+        passInput.required = true;
+        passLabel.textContent = 'Password *';
+        passHint.classList.add('d-none');
+      }
+
+      new bootstrap.Modal(document.getElementById('userModal')).show();
+    }
+
+    async function saveUserAccount(e) {
+      e.preventDefault();
+      const db = AppState.db;
+      const userId = document.getElementById('edit-user-id').value;
+      const name = document.getElementById('edit-user-name').value.trim();
+      const username = document.getElementById('edit-user-username').value.trim();
+      const role = document.getElementById('edit-user-role').value;
+      const rawPassword = document.getElementById('edit-user-password').value;
+      const active = document.getElementById('edit-user-active').checked;
+
+      // Prevent duplicate usernames
+      const duplicate = db.Users.find(u => u.username.toLowerCase() === username.toLowerCase() && u.userId !== userId);
+      if (duplicate) {
+        showToast('Username already exists. Please choose another username.', 'danger');
+        return;
+      }
+
+      if (rawPassword && rawPassword.length < 6) {
+        showToast('Password must be at least 6 characters long.', 'warning');
+        return;
+      }
+
+      if (userId) {
+        const idx = db.Users.findIndex(u => u.userId === userId);
+        if (idx === -1) return;
+
+        // Prevent deactivating or demoting the last active Owner
+        if (db.Users[idx].role === 'Owner' && (role !== 'Owner' || !active)) {
+          const otherActiveOwners = db.Users.filter(u => u.role === 'Owner' && u.active && u.userId !== userId);
+          if (otherActiveOwners.length === 0) {
+            showToast('At least one active Owner account must remain.', 'danger');
+            return;
+          }
+        }
+
+        const updatedHash = rawPassword ? await sha256(rawPassword) : db.Users[idx].passwordHash;
+        db.Users[idx] = { ...db.Users[idx], name, username, role, passwordHash: updatedHash, active };
+        logAudit('USER_UPDATED', `Updated ${role} account: ${username}`);
+        await callAppsScriptAPI('SAVE_USER', { ...db.Users[idx], rawPassword: rawPassword || undefined });
+        showToast(`Account "${username}" updated!`, 'success');
+      } else {
+        if (!rawPassword) {
+          showToast('Password is required for new accounts.', 'warning');
+          return;
+        }
+        const newUser = {
+          userId: generateId('USR'),
+          username,
+          name,
+          role,
+          passwordHash: await sha256(rawPassword),
+          active
+        };
+        db.Users.push(newUser);
+        logAudit('USER_CREATED', `Created ${role} account: ${username}`);
+        await callAppsScriptAPI('SAVE_USER', { ...newUser, rawPassword });
+        showToast(`Created ${role} account "${username}"!`, 'success');
+      }
+
+      saveDatabase();
+      bootstrap.Modal.getInstance(document.getElementById('userModal'))?.hide();
+      renderSettingsModule(document.getElementById('module-container'));
+    }
+
+    async function toggleUserActive(userId) {
+      const db = AppState.db;
+      const user = db.Users.find(u => u.userId === userId);
+      if (!user) return;
+
+      if (user.userId === AppState.session?.userId) {
+        showToast('You cannot deactivate your own currently logged-in account.', 'warning');
+        return;
+      }
+
+      if (user.role === 'Owner' && user.active) {
+        const otherActiveOwners = db.Users.filter(u => u.role === 'Owner' && u.active && u.userId !== userId);
+        if (otherActiveOwners.length === 0) {
+          showToast('At least one active Owner account must remain.', 'danger');
+          return;
+        }
+      }
+
+      user.active = !user.active;
+      saveDatabase();
+      logAudit('USER_STATUS_CHANGED', `${user.username} set to ${user.active ? 'Active' : 'Inactive'}`);
+      await callAppsScriptAPI('SAVE_USER', user);
+      renderSettingsModule(document.getElementById('module-container'));
+      showToast(`User "${user.username}" is now ${user.active ? 'Active' : 'Inactive'}.`, 'info');
+    }
+
+    async function saveAppSettings(e) {
+      e.preventDefault();
+      const s = AppState.db.Settings;
+      s.businessName = document.getElementById('set-biz-name').value.trim();
+      s.address = document.getElementById('set-address').value.trim();
+      s.mobile = document.getElementById('set-mobile').value.trim();
+      s.gstin = document.getElementById('set-gstin').value.trim();
+      s.invoicePrefix = document.getElementById('set-inv-prefix').value.trim();
+      s.thermalSize = document.getElementById('set-thermal').value;
+      s.gstInclusive = document.getElementById('set-gst-inclusive').checked;
+      s.allowNegativeStock = document.getElementById('set-neg-stock').checked;
+
+      AppState.apiUrl = document.getElementById('set-api-url').value.trim();
+      localStorage.setItem('retailpulse_gas_url', AppState.apiUrl);
+
+      saveDatabase();
+      document.getElementById('sidebar-store-name').textContent = s.businessName;
+      logAudit('SETTINGS_UPDATED', 'Business settings updated');
+      if (AppState.apiUrl) {
+        await callAppsScriptAPI('SAVE_SETTINGS', s);
+      }
+      showToast('Settings saved successfully!', 'success');
+    }
+
+    async function updateEmployeePermission(modId, allowed) {
+      AppState.db.UserPermissions.Employee[modId] = allowed;
+      saveDatabase();
+      logAudit('RBAC_UPDATED', `Employee permission for ${modId} set to ${allowed}`);
+      await callAppsScriptAPI('SAVE_PERMISSIONS', { role: 'Employee', permissions: AppState.db.UserPermissions.Employee });
+      showToast('Staff permissions updated.', 'info');
+    }
+
+    async function triggerGoogleDriveBackup() {
+      const stamp = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
+      const bkp = {
+        backupId: generateId('BKP'),
+        timestamp: stamp,
+        status: AppState.apiUrl ? 'Drive Synced' : 'Local Snapshot'
+      };
+      AppState.db.BackupHistory.unshift(bkp);
+      AppState.db.Settings.lastBackupDate = stamp;
+      saveDatabase();
+
+      if (AppState.apiUrl) {
+        await callAppsScriptAPI('CREATE_DRIVE_BACKUP', bkp);
+      }
+      renderSettingsModule(document.getElementById('module-container'));
+      showToast('Backup completed at ' + stamp, 'success');
+    }
+
+    function downloadLocalJSONBackup() {
+      const blob = new Blob([JSON.stringify(AppState.db, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `RetailPulse_Backup_${getISTTodayISO()}.json`;
+      a.click();
+    }
+
+    function restoreLocalJSONBackup(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!parsed.Products || !parsed.Settings) throw new Error('Invalid backup structure');
+          AppState.db = parsed;
+          saveDatabase();
+          logAudit('BACKUP_RESTORED', `Restored database from ${file.name}`);
+          renderCurrentModule();
+          showToast('Database restored successfully!', 'success');
+        } catch (err) {
+          showToast('Invalid backup JSON file.', 'danger');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // ==================== INITIALIZATION ON PAGE LOAD ====================
+    window.addEventListener('DOMContentLoaded', async () => {
+      await initDatabase();
+      const savedSession = sessionStorage.getItem(SESSION_KEY);
+      if (savedSession) {
+        AppState.session = JSON.parse(savedSession);
+        bootApplication();
+      } else {
+        refreshAuthScreenMode();
+      }
+    });
+  </script>
+</body>
+</html>
